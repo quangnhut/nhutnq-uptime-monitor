@@ -41,7 +41,7 @@ prod up -d --wait
 prod ps
 ```
 
-Then open the site, register the account listed in `HORIZON_ALLOWED_EMAILS`, and check that
+Then open the site, register the account listed in `HORIZON_ALLOWED_EMAILS`, open the link in the email, and check that
 `/horizon` opens.
 
 ## Update
@@ -87,5 +87,4 @@ prod logs -f web horizon scheduler
 
 ## Before opening registration to the public
 
-- Verify the email address of new accounts.
-- Confirm alert addresses with a link, so nobody can send alerts to strangers.
+Confirm alert addresses with a link, so nobody can send alerts to strangers.

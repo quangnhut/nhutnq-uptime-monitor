@@ -18,6 +18,8 @@ class HorizonAccessTest extends TestCase
         $user = User::factory()->create();
 
         $this->assertTrue(Gate::forUser($admin)->allows('viewHorizon'));
+        $admin->email_verified_at = null;
+        $this->assertFalse(Gate::forUser($admin)->allows('viewHorizon'));
         $this->assertFalse(Gate::forUser($user)->allows('viewHorizon'));
         $this->assertFalse(Gate::allows('viewHorizon'));
     }

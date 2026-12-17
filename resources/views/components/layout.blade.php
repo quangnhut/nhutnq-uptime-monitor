@@ -15,7 +15,7 @@
                 <div class="flex items-center gap-6">
                     <a href="{{ url('/') }}" class="font-semibold">{{ config('app.name') }}</a>
 
-                    @auth
+                    @if (auth()->user()?->hasVerifiedEmail())
                         <nav class="flex gap-4 text-sm">
                             @foreach (['monitors' => 'Monitors', 'alert-channels' => 'Alerts', 'status-pages' => 'Status pages'] as $section => $label)
                                 <a
@@ -25,7 +25,7 @@
                                 >{{ $label }}</a>
                             @endforeach
                         </nav>
-                    @endauth
+                    @endif
                 </div>
 
                 @auth

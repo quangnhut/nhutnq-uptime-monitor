@@ -52,7 +52,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame("Ada's team", $user->teams->sole()->name);
         $this->assertSame(TeamRole::Owner, $user->teams->sole()->pivot->role);
         $this->assertSame(['email' => 'ada@example.com'], $user->teams->sole()->alertChannels()->sole()->config);
-        $this->get('/dashboard')->assertRedirect('/monitors');
+        $this->get('/dashboard')->assertRedirect('/email/verify');
     }
 
     public function test_a_very_long_name_still_gets_a_team(): void

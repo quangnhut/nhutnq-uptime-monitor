@@ -24,6 +24,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::loginView('auth.login');
         Fortify::registerView('auth.register');
         Fortify::confirmPasswordView('auth.confirm-password');
+        Fortify::verifyEmailView('auth.verify-email');
         Fortify::requestPasswordResetLinkView('auth.forgot-password');
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
 

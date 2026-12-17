@@ -14,7 +14,7 @@ Route::get('/status/{slug}', PublicStatusPageController::class)
     ->middleware('throttle:60,1')
     ->name('status-pages.public');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/dashboard', '/monitors')->name('dashboard');
 
     Route::resource('monitors', MonitorController::class)
