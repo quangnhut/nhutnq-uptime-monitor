@@ -27,6 +27,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the team whose monitors the user works with: the first one they joined.
+     */
+    public function currentTeam(): Team
+    {
+        return $this->teams()->orderBy('team_user.id')->firstOrFail();
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

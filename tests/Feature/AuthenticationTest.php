@@ -51,7 +51,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertSame("Ada's team", $user->teams->sole()->name);
         $this->assertSame(TeamRole::Owner, $user->teams->sole()->pivot->role);
-        $this->get('/dashboard')->assertOk();
+        $this->get('/dashboard')->assertRedirect('/monitors');
     }
 
     public function test_a_very_long_name_still_gets_a_team(): void
