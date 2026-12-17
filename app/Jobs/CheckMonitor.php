@@ -5,10 +5,12 @@ namespace App\Jobs;
 use App\Enums\MonitorStatus;
 use App\Models\Monitor;
 use App\Monitoring\BlockedAddressException;
+use App\Monitoring\LimitResponseSize;
 use App\Monitoring\OnlyPublicHosts;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -72,6 +74,7 @@ class CheckMonitor implements ShouldQueue
         try {
             $statusCode = Http::timeout($monitor->timeout_seconds)
                 ->withMiddleware(app(OnlyPublicHosts::class))
+                ->withMiddleware(new LimitResponseSize)
                 ->get($monitor->url)
                 ->status();
 
@@ -80,6 +83,11 @@ class CheckMonitor implements ShouldQueue
             }
         } catch (ConnectionException|BlockedAddressException $exception) {
             $error = $exception->getMessage();
+        } catch (RequestException $exception) {
+            // The website sent an error status, then the connection broke. The exception
+            // message contains part of the body, which may not be valid text.
+            $statusCode = $exception->response->status();
+            $error = "Got status {$statusCode}, but the response was cut off";
         }
 
         return [

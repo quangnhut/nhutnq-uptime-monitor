@@ -6,6 +6,9 @@ use App\Enums\MonitorStatus;
 use App\Jobs\CheckMonitor;
 use App\Models\Incident;
 use App\Models\Monitor;
+use GuzzleHttp\Exception\ResponseException;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Psr7\Response;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -123,6 +126,23 @@ class CheckMonitorTest extends TestCase
         $this->assertFalse($check->is_success);
         $this->assertNull($check->status_code);
         $this->assertStringContainsString('timed out', $check->error);
+        $this->assertMonitor($monitor, MonitorStatus::Up, failures: 1);
+    }
+
+    public function test_an_error_response_that_is_cut_off_counts_as_a_failure(): void
+    {
+        $monitor = Monitor::factory()->up()->create();
+        // Invalid UTF-8, like a compressed page: PostgreSQL refuses to store it.
+        Http::fake(fn (Request $request) => Create::rejectionFor(
+            new ResponseException('Cut off', $request->toPsrRequest(), new Response(503, [], "\x1f\x8b\xff")),
+        ));
+
+        CheckMonitor::dispatchSync($monitor->id);
+
+        $check = $monitor->checks()->sole();
+        $this->assertFalse($check->is_success);
+        $this->assertSame(503, $check->status_code);
+        $this->assertNotEmpty($check->error);
         $this->assertMonitor($monitor, MonitorStatus::Up, failures: 1);
     }
 
