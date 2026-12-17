@@ -98,10 +98,30 @@ class MonitorManagementTest extends TestCase
             'missing name' => [['name' => '']],
             'not a URL' => [['url' => 'example']],
             'unsupported URL scheme' => [['url' => 'ftp://example.com']],
+            'localhost' => [['url' => 'http://localhost']],
+            'private address' => [['url' => 'http://192.168.1.1/admin']],
             'interval not offered' => [['interval_seconds' => 1]],
             'timeout too long' => [['timeout_seconds' => 31]],
             'impossible status code' => [['expected_status' => 999]],
         ];
+    }
+
+    public function test_a_url_whose_domain_points_to_an_internal_address_is_rejected(): void
+    {
+        $this->fakeDns(['internal.test' => ['10.0.0.5']]);
+
+        $this->actingAs($this->user)
+            ->post('/monitors', $this->input(['url' => 'https://internal.test']))
+            ->assertSessionHasErrors('url');
+    }
+
+    public function test_a_url_whose_domain_does_not_resolve_yet_is_accepted(): void
+    {
+        $this->fakeDns(['new-site.test' => []]);
+
+        $this->actingAs($this->user)
+            ->post('/monitors', $this->input(['url' => 'https://new-site.test']))
+            ->assertSessionHasNoErrors();
     }
 
     public function test_a_team_member_can_edit_a_monitor(): void

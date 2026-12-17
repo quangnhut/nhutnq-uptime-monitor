@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Enums\MonitorStatus;
 use App\Models\Monitor;
+use App\Monitoring\BlockedAddressException;
+use App\Monitoring\OnlyPublicHosts;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
@@ -68,12 +70,15 @@ class CheckMonitor implements ShouldQueue
         $startedAt = hrtime(true);
 
         try {
-            $statusCode = Http::timeout($monitor->timeout_seconds)->get($monitor->url)->status();
+            $statusCode = Http::timeout($monitor->timeout_seconds)
+                ->withMiddleware(app(OnlyPublicHosts::class))
+                ->get($monitor->url)
+                ->status();
 
             if ($statusCode !== $monitor->expected_status) {
                 $error = "Expected status {$monitor->expected_status}, got {$statusCode}";
             }
-        } catch (ConnectionException $exception) {
+        } catch (ConnectionException|BlockedAddressException $exception) {
             $error = $exception->getMessage();
         }
 

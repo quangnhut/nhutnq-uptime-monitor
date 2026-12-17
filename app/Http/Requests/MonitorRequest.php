@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\PublicUrl;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class MonitorRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'url' => ['required', 'string', 'max:2048', 'url:http,https'],
+            'url' => ['required', 'string', 'bail', 'max:2048', 'url:http,https', new PublicUrl],
             'interval_seconds' => ['required', 'integer', Rule::in(array_keys(self::INTERVALS))],
             // Stay well below the 60 second Horizon job timeout.
             'timeout_seconds' => ['required', 'integer', 'between:1,30'],
