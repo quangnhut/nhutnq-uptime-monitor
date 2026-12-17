@@ -8,6 +8,7 @@ use App\Models\Incident;
 use App\Models\Monitor;
 use App\Notifications\MonitorDown;
 use App\Notifications\MonitorRecovered;
+use App\Services\TelegramException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -110,6 +111,56 @@ class IncidentAlertTest extends TestCase
         $recovered = (new MonitorRecovered($incident))->toMail($channel);
         $this->assertSame('Our shop is up again', $recovered->subject);
         $this->assertStringContainsString('It was down for 1 hour 5 minutes.', $recovered->render());
+    }
+
+    public function test_telegram_channels_get_both_alerts(): void
+    {
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+        $monitor = Monitor::factory()->create(['name' => 'Our shop']);
+        $incident = Incident::factory()->for($monitor)->resolved()->create(['cause' => 'Expected status 200, got 500']);
+        $channel = AlertChannel::factory()->telegram()->for($monitor->team)->create();
+
+        $channel->notify(new MonitorDown($incident));
+        $channel->notify(new MonitorRecovered($incident));
+
+        $texts = Http::recorded()->map(fn (array $pair) => $pair[0]['text']);
+        $this->assertCount(2, $texts);
+        $this->assertStringContainsString('Our shop is down', $texts[0]);
+        $this->assertStringContainsString('Expected status 200, got 500', $texts[0]);
+        $this->assertStringContainsString('Our shop is up again', $texts[1]);
+        $this->assertStringContainsString('It was down for 10 minutes.', $texts[1]);
+    }
+
+    public function test_telegram_alerts_use_the_alerts_queue(): void
+    {
+        Queue::fake();
+
+        AlertChannel::factory()->telegram()->create()->notify(new MonitorDown(Incident::factory()->create()));
+
+        Queue::assertPushedOn('alerts', SendQueuedNotifications::class);
+    }
+
+    public function test_telegram_errors_are_retried_without_revealing_the_token(): void
+    {
+        $channel = AlertChannel::factory()->telegram()->create();
+        $incident = Incident::factory()->create();
+        $token = $channel->config['bot_token'];
+        $failures = [
+            Http::failedConnection("cURL error 28 for https://api.telegram.org/bot{$token}/sendMessage"),
+            Http::response(['ok' => false, 'description' => 'Too Many Requests'], 429),
+        ];
+
+        foreach ($failures as $failure) {
+            Http::swap(new Factory);
+            Http::fake(['*' => $failure]);
+
+            try {
+                $channel->notify(new MonitorDown($incident));
+                $this->fail('The job must fail, so the queue tries again.');
+            } catch (TelegramException $exception) {
+                $this->assertStringNotContainsString($token, (string) $exception);
+            }
+        }
     }
 
     private function runChecks(Monitor $monitor, int ...$statusCodes): void

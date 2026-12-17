@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\AlertChannelType;
 use App\Models\AlertChannel;
 use App\Models\Incident;
+use App\Notifications\Channels\TelegramChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -29,6 +30,8 @@ abstract class IncidentNotification extends Notification implements ShouldQueueA
 
     abstract public function toMail(AlertChannel $channel): MailMessage;
 
+    abstract public function toTelegram(AlertChannel $channel): string;
+
     /**
      * Get the seconds to wait before each retry.
      *
@@ -48,16 +51,20 @@ abstract class IncidentNotification extends Notification implements ShouldQueueA
     {
         return match ($channel->type) {
             AlertChannelType::Email => ['mail'],
+            AlertChannelType::Telegram => [TelegramChannel::class],
         };
     }
 
     /**
-     * Use a separate queue, so slow mail servers never delay checks.
+     * Use a separate queue, so slow mail servers or Telegram never delay checks.
      *
      * @return array<string, string>
      */
     public function viaQueues(): array
     {
-        return ['mail' => 'alerts'];
+        return [
+            'mail' => 'alerts',
+            TelegramChannel::class => 'alerts',
+        ];
     }
 }

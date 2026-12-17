@@ -24,6 +24,17 @@ class AlertChannel extends Model
     }
 
     /**
+     * Describe where alerts go, without any secrets.
+     */
+    public function destination(): string
+    {
+        return match ($this->type) {
+            AlertChannelType::Email => $this->config['email'],
+            AlertChannelType::Telegram => "Chat {$this->config['chat_id']}",
+        };
+    }
+
+    /**
      * Get the address that email alerts are sent to.
      */
     public function routeNotificationForMail(): ?string

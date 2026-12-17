@@ -21,4 +21,16 @@ class MonitorDown extends IncidentNotification
             ->action('View monitors', route('monitors.index'))
             ->line('We will email you again when it recovers.');
     }
+
+    public function toTelegram(AlertChannel $channel): string
+    {
+        $monitor = $this->incident->monitor;
+
+        return implode("\n", [
+            "🔴 {$monitor->name} is down",
+            $monitor->url,
+            "Since: {$this->incident->started_at->format('Y-m-d H:i')} UTC",
+            "Reason: {$this->incident->cause}",
+        ]);
+    }
 }

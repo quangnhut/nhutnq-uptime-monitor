@@ -18,5 +18,6 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('alert-channels', AlertChannelController::class)
         ->only('index', 'store', 'destroy')
+        ->middlewareFor('store', 'throttle:10,1')
         ->middlewareFor('destroy', 'can:delete,alert_channel');
 });

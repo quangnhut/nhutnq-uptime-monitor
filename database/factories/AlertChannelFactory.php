@@ -25,4 +25,15 @@ class AlertChannelFactory extends Factory
             'config' => ['email' => fake()->unique()->safeEmail()],
         ];
     }
+
+    /**
+     * Indicate that alerts are sent to a Telegram chat.
+     */
+    public function telegram(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => AlertChannelType::Telegram,
+            'config' => ['bot_token' => '123456:'.str_repeat('a', 35), 'chat_id' => '-1001234'],
+        ]);
+    }
 }
