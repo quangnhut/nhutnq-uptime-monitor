@@ -54,3 +54,7 @@ npm run dev                                                      # assets with h
 The `horizon`, `scheduler` and `reverb` containers start with the stack, so queued jobs, scheduled
 tasks and live updates run without extra terminals. Open the app at `localhost`, not `127.0.0.1`:
 Reverb only accepts connections from the host in `APP_URL`.
+
+## Deployment
+
+See [docs/deployment.md](docs/deployment.md).

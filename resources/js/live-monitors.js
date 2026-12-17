@@ -5,16 +5,17 @@ const REFRESH_DELAY = 300;
 
 export function start(container) {
     const indicator = container.querySelector('[data-live-indicator]');
+    const reverb = JSON.parse(container.dataset.reverb);
     let refreshTimer;
 
     const echo = new Echo({
         broadcaster: 'reverb',
         Pusher,
-        key: import.meta.env.VITE_REVERB_APP_KEY,
-        wsHost: import.meta.env.VITE_REVERB_HOST,
-        wsPort: import.meta.env.VITE_REVERB_PORT,
-        wssPort: import.meta.env.VITE_REVERB_PORT,
-        forceTLS: import.meta.env.VITE_REVERB_SCHEME === 'https',
+        key: reverb.key,
+        wsHost: reverb.host,
+        wsPort: reverb.port ?? 80,
+        wssPort: reverb.port ?? 443,
+        forceTLS: reverb.tls,
         enabledTransports: ['ws', 'wss'],
     });
 

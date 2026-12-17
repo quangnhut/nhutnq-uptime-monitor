@@ -17,6 +17,9 @@ return [
 
     'name' => env('HORIZON_NAME'),
 
+    // Accounts that may open the dashboard outside the local environment.
+    'allowed_emails' => array_filter(array_map('trim', explode(',', (string) env('HORIZON_ALLOWED_EMAILS')))),
+
     /*
     |--------------------------------------------------------------------------
     | Horizon Domain

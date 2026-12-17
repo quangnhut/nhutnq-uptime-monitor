@@ -101,4 +101,21 @@ return [
 
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Browser Connection
+    |--------------------------------------------------------------------------
+    |
+    | How browsers reach Reverb. They use the address of the website itself,
+    | so the same JavaScript build works on every domain.
+    |
+    */
+
+    'browser' => [
+        'key' => env('REVERB_APP_KEY'),
+        'host' => parse_url((string) env('APP_URL'), PHP_URL_HOST),
+        'port' => env('REVERB_BROWSER_PORT', parse_url((string) env('APP_URL'), PHP_URL_PORT)),
+        'tls' => parse_url((string) env('APP_URL'), PHP_URL_SCHEME) === 'https',
+    ],
+
 ];

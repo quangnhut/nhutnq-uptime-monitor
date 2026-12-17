@@ -6,9 +6,7 @@ use App\Http\Controllers\PublicStatusPageController;
 use App\Http\Controllers\StatusPageController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::redirect('/', '/monitors');
 
 // Public, and without the "web" group: visitors need no session or cookies.
 Route::get('/status/{slug}', PublicStatusPageController::class)

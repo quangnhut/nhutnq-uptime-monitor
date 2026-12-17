@@ -1,0 +1,112 @@
+# Usage: docker compose -f compose.production.yaml --env-file .env.production <command>
+name: uptime-production
+
+x-app: &app
+    image: uptime-monitor:latest
+    restart: unless-stopped
+    env_file: .env.production
+    networks:
+        - internal
+
+x-after-migrations: &after-migrations
+    migrate:
+        condition: service_completed_successfully
+    redis:
+        condition: service_healthy
+
+services:
+    web:
+        <<: *app
+        build:
+            context: .
+            dockerfile: docker/production/Dockerfile
+        ports:
+            - '${HTTP_PORT:-80}:80'
+            - '${HTTPS_PORT:-443}:443'
+            - '${HTTPS_PORT:-443}:443/udp'
+        volumes:
+            # Certificates. Losing them can run into the limits of Let's Encrypt.
+            - 'caddy-data:/data'
+            - 'caddy-config:/config'
+        depends_on: *after-migrations
+        healthcheck:
+            test: ['CMD', 'curl', '--fail', '--silent', '--output', '/dev/null', 'http://localhost:8000/up']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 20s
+
+    horizon:
+        <<: *app
+        command: php artisan horizon
+        # Let running checks finish.
+        stop_grace_period: 65s
+        depends_on: *after-migrations
+        healthcheck:
+            disable: true
+
+    scheduler:
+        <<: *app
+        command: php artisan schedule:work
+        depends_on: *after-migrations
+        healthcheck:
+            disable: true
+
+    reverb:
+        <<: *app
+        command: php artisan reverb:start
+        depends_on: *after-migrations
+        healthcheck:
+            disable: true
+
+    migrate:
+        <<: *app
+        command: php artisan migrate --force
+        restart: 'no'
+        depends_on:
+            pgsql:
+                condition: service_healthy
+        healthcheck:
+            disable: true
+
+    # The databases have no published ports, so only the app can reach them.
+    pgsql:
+        image: 'postgres:18-alpine'
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: '${DB_DATABASE:?}'
+            POSTGRES_USER: '${DB_USERNAME:?}'
+            POSTGRES_PASSWORD: '${DB_PASSWORD:?Set DB_PASSWORD in .env.production}'
+        volumes:
+            - 'pgsql:/var/lib/postgresql'
+        networks:
+            - internal
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -q -d "$$POSTGRES_DB" -U "$$POSTGRES_USER"']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: 'redis:8-alpine'
+        restart: unless-stopped
+        # Save queued alerts to disk, so a restart does not lose them.
+        command: redis-server --appendonly yes
+        volumes:
+            - 'redis:/data'
+        networks:
+            - internal
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+
+networks:
+    internal:
+
+volumes:
+    caddy-data:
+    caddy-config:
+    pgsql:
+    redis:
