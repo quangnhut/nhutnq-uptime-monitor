@@ -4,8 +4,8 @@ use App\Console\Commands\DispatchDueChecks;
 use App\Console\Commands\PruneChecks;
 use Illuminate\Support\Facades\Schedule;
 
-// The overlap lock expires after 5 minutes. By default it lasts 24 hours, so a
-// run that is killed halfway would stop all checks for a day.
-Schedule::command(DispatchDueChecks::class)->everyMinute()->withoutOverlapping(5);
+// No withoutOverlapping(): a run that is killed, such as during a deploy, would leave
+// its lock behind and stop all checks until it expires. Overlapping runs are safe.
+Schedule::command(DispatchDueChecks::class)->everyMinute();
 
 Schedule::command(PruneChecks::class)->dailyAt('03:00')->withoutOverlapping(60);

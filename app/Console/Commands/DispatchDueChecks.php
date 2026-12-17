@@ -26,13 +26,20 @@ class DispatchDueChecks extends Command
         Monitor::query()
             ->where('is_active', true)
             ->where('next_check_at', '<=', $now)
-            ->chunkById(500, function (Collection $monitors) use ($thisMinute) {
+            ->chunkById(500, function (Collection $monitors) use ($now, $thisMinute) {
                 foreach ($monitors as $monitor) {
-                    $monitor->update([
-                        'next_check_at' => $thisMinute->copy()->addSeconds($monitor->interval_seconds),
-                    ]);
+                    // Claim the monitor in one query. If another run was faster, the
+                    // monitor is no longer due and nothing is updated, so overlapping
+                    // runs never queue the same check twice.
+                    $claimed = Monitor::query()
+                        ->whereKey($monitor->id)
+                        ->where('is_active', true)
+                        ->where('next_check_at', '<=', $now)
+                        ->update(['next_check_at' => $thisMinute->copy()->addSeconds($monitor->interval_seconds)]);
 
-                    CheckMonitor::dispatch($monitor->id);
+                    if ($claimed) {
+                        CheckMonitor::dispatch($monitor->id);
+                    }
                 }
             });
 

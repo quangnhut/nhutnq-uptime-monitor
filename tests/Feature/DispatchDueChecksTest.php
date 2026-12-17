@@ -6,6 +6,7 @@ use App\Jobs\CheckMonitor;
 use App\Models\Monitor;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -65,12 +66,23 @@ class DispatchDueChecksTest extends TestCase
         Queue::assertPushedTimes(CheckMonitor::class, 1);
     }
 
+    public function test_a_monitor_claimed_by_an_overlapping_run_is_not_queued_again(): void
+    {
+        Monitor::factory()->create();
+        // Another run claims the monitor right after this run has loaded it.
+        Monitor::retrieved(fn () => DB::table('monitors')->update(['next_check_at' => now()->addMinute()]));
+
+        $this->artisan('monitors:dispatch-checks')->assertSuccessful();
+
+        Queue::assertNothingPushed();
+    }
+
     public function test_the_command_is_scheduled_every_minute(): void
     {
         $event = collect($this->app->make(Schedule::class)->events())
             ->sole(fn ($event) => str_contains($event->command, 'monitors:dispatch-checks'));
 
         $this->assertSame('* * * * *', $event->expression);
-        $this->assertTrue($event->withoutOverlapping);
+        $this->assertFalse($event->withoutOverlapping, 'A leftover lock would stop all checks.');
     }
 }

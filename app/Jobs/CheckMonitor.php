@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\MonitorStatus;
+use App\Events\MonitorStatusChanged;
 use App\Models\Monitor;
 use App\Monitoring\BlockedAddressException;
 use App\Monitoring\LimitResponseSize;
@@ -59,6 +60,10 @@ class CheckMonitor implements ShouldQueue
                 $this->recordSuccess($monitor);
             } else {
                 $this->recordFailure($monitor, $result['error']);
+            }
+
+            if ($monitor->wasChanged('status')) {
+                MonitorStatusChanged::dispatch($monitor->team_id, $monitor->id);
             }
         });
     }

@@ -9,4 +9,4 @@
     };
 @endphp
 
-<span class="inline-block w-20 shrink-0 rounded-full px-2 py-1 text-center text-xs font-medium {{ $classes }}">{{ $label }}</span>
+<span data-monitor-status="{{ $monitor->id }}" class="inline-block w-20 shrink-0 rounded-full px-2 py-1 text-center text-xs font-medium {{ $classes }}">{{ $label }}</span>

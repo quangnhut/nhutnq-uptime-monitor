@@ -12,8 +12,11 @@ class MonitorController extends Controller
 {
     public function index(Request $request): View
     {
+        $team = $request->user()->currentTeam();
+
         return view('monitors.index', [
-            'monitors' => $request->user()->currentTeam()->monitors()->orderBy('name')->orderBy('id')->paginate(25),
+            'team' => $team,
+            'monitors' => $team->monitors()->orderBy('name')->orderBy('id')->paginate(25),
         ]);
     }
 

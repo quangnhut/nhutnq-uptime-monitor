@@ -19,7 +19,7 @@ docker compose build laravel.test
 docker compose up -d
 docker compose exec -u sail laravel.test php artisan key:generate
 docker compose exec -u sail laravel.test php artisan migrate
-docker compose restart horizon scheduler
+docker compose restart horizon scheduler reverb
 npm install
 npm run build
 ```
@@ -32,6 +32,7 @@ Composer must run before the build: the Dockerfile is in `vendor/laravel/sail`.
 | --- | --- |
 | App | http://localhost:8000 |
 | Horizon | http://localhost:8000/horizon |
+| Reverb (WebSockets) | `ws://localhost:8081` |
 | Mailpit (caught email) | http://localhost:8026 |
 | PostgreSQL | `127.0.0.1:54320`, database `uptime`, user `sail`, password `password` |
 | Redis | `127.0.0.1:63790` |
@@ -50,5 +51,6 @@ docker compose logs -f horizon scheduler                         # worker and sc
 npm run dev                                                      # assets with hot reload
 ```
 
-The `horizon` and `scheduler` containers start with the stack, so queued jobs and scheduled
-tasks run without extra terminals.
+The `horizon`, `scheduler` and `reverb` containers start with the stack, so queued jobs, scheduled
+tasks and live updates run without extra terminals. Open the app at `localhost`, not `127.0.0.1`:
+Reverb only accepts connections from the host in `APP_URL`.
