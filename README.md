@@ -1,0 +1,54 @@
+# Uptime Monitor
+
+Checks websites, sends alerts and hosts status pages.
+
+Laravel 13, PostgreSQL 18, Redis and Horizon, running in Docker (Laravel Sail images).
+
+## Requirements
+
+Docker with Compose, and Node.js for the frontend assets. PHP and Composer run in containers.
+
+## First-time setup
+
+Commands are for PowerShell, from the project root.
+
+```powershell
+Copy-Item .env.example .env
+docker run --rm -v "${PWD}:/app" -w /app composer:2 composer install --ignore-platform-reqs --no-scripts
+docker compose build laravel.test
+docker compose up -d
+docker compose exec -u sail laravel.test php artisan key:generate
+docker compose exec -u sail laravel.test php artisan migrate
+docker compose restart horizon scheduler
+npm install
+npm run build
+```
+
+Composer must run before the build: the Dockerfile is in `vendor/laravel/sail`.
+
+## Local addresses
+
+| Service | Address |
+| --- | --- |
+| App | http://localhost:8000 |
+| Horizon | http://localhost:8000/horizon |
+| Mailpit (caught email) | http://localhost:8026 |
+| PostgreSQL | `127.0.0.1:54320`, database `uptime`, user `sail`, password `password` |
+| Redis | `127.0.0.1:63790` |
+
+Change the ports in `.env` (`APP_PORT`, `FORWARD_*`). Keep `APP_URL` in step with `APP_PORT`.
+
+## Daily commands
+
+```powershell
+docker compose up -d                                             # start
+docker compose stop                                              # stop, keep data
+docker compose exec -u sail laravel.test php artisan test        # tests (separate "testing" database)
+docker compose exec -u sail laravel.test ./vendor/bin/pint       # format code
+docker compose restart horizon                                   # after changing job code
+docker compose logs -f horizon scheduler                         # worker and scheduler output
+npm run dev                                                      # assets with hot reload
+```
+
+The `horizon` and `scheduler` containers start with the stack, so queued jobs and scheduled
+tasks run without extra terminals.
