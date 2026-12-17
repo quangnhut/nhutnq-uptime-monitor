@@ -32,4 +32,9 @@ class Team extends Model
     {
         return $this->hasMany(AlertChannel::class);
     }
+
+    public function statusPages(): HasMany
+    {
+        return $this->hasMany(StatusPage::class);
+    }
 }

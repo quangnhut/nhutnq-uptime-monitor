@@ -3,7 +3,6 @@
 namespace App\Notifications;
 
 use App\Models\AlertChannel;
-use Carbon\CarbonInterface;
 use Illuminate\Notifications\Messages\MailMessage;
 
 class MonitorRecovered extends IncidentNotification
@@ -17,7 +16,7 @@ class MonitorRecovered extends IncidentNotification
             ->subject("{$monitor->name} is up again")
             ->greeting("{$monitor->name} is up again")
             ->line("URL: {$monitor->url}")
-            ->line("It was down for {$this->duration()}.")
+            ->line("It was down for {$this->incident->duration()}.")
             ->action('View monitors', route('monitors.index'));
     }
 
@@ -28,15 +27,7 @@ class MonitorRecovered extends IncidentNotification
         return implode("\n", [
             "🟢 {$monitor->name} is up again",
             $monitor->url,
-            "It was down for {$this->duration()}.",
+            "It was down for {$this->incident->duration()}.",
         ]);
-    }
-
-    private function duration(): string
-    {
-        return $this->incident->started_at->diffForHumans(
-            $this->incident->resolved_at,
-            ['syntax' => CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2],
-        );
     }
 }
