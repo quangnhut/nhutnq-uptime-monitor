@@ -6,21 +6,37 @@ use App\Enums\AlertChannelType;
 use Database\Factories\AlertChannelFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['type', 'config'])]
+#[Fillable(['type', 'config', 'confirmed_at'])]
 #[Hidden(['config'])]
 class AlertChannel extends Model
 {
     /** @use HasFactory<AlertChannelFactory> */
     use HasFactory, Notifiable;
 
+    /**
+     * How long a confirmation link works.
+     */
+    public const DAYS_TO_CONFIRM = 3;
+
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
+    }
+
+    /**
+     * Only channels whose owner agreed to receive alerts.
+     */
+    #[Scope]
+    protected function confirmed(Builder $query): void
+    {
+        $query->whereNotNull('confirmed_at');
     }
 
     /**
@@ -52,6 +68,7 @@ class AlertChannel extends Model
         return [
             'type' => AlertChannelType::class,
             'config' => 'encrypted:array',
+            'confirmed_at' => 'datetime',
         ];
     }
 }

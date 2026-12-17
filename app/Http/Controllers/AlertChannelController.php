@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\AlertChannelType;
 use App\Http\Requests\AlertChannelRequest;
 use App\Models\AlertChannel;
+use App\Models\Team;
+use App\Notifications\ConfirmAlertAddress;
 use App\Services\Telegram;
 use App\Services\TelegramException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -35,9 +39,25 @@ class AlertChannelController extends Controller
             }
         }
 
-        $request->user()->currentTeam()->alertChannels()->create(['type' => $type, 'config' => $config]);
+        $needsConfirmation = $type === AlertChannelType::Email
+            && strcasecmp($config['email'], $request->user()->email) !== 0;
 
-        return to_route('alert-channels.index')->with('status', 'Alerts added.');
+        if ($needsConfirmation) {
+            $this->limitConfirmationEmails($request->user()->currentTeam(), $config['email']);
+        }
+
+        $channel = $request->user()->currentTeam()->alertChannels()->create([
+            'type' => $type,
+            'config' => $config,
+            'confirmed_at' => $needsConfirmation ? null : now(),
+        ]);
+
+        if ($needsConfirmation) {
+            $channel->notify(new ConfirmAlertAddress($request->user()->email));
+        }
+
+        return to_route('alert-channels.index')
+            ->with('status', $needsConfirmation ? 'We sent a confirmation link to this address.' : 'Alerts added.');
     }
 
     public function destroy(AlertChannel $alertChannel): RedirectResponse
@@ -45,5 +65,28 @@ class AlertChannelController extends Controller
         $alertChannel->delete();
 
         return to_route('alert-channels.index')->with('status', 'Alerts removed.');
+    }
+
+    /**
+     * Strangers must not be flooded, not even by adding and removing them repeatedly.
+     *
+     * @throws ValidationException
+     */
+    private function limitConfirmationEmails(Team $team, string $email): void
+    {
+        $limits = [
+            'alert-confirmation:address:'.sha1(Str::lower($email)) => 3,
+            "alert-confirmation:team:{$team->id}" => 20,
+        ];
+
+        foreach ($limits as $key => $maxPerDay) {
+            if (RateLimiter::tooManyAttempts($key, $maxPerDay)) {
+                throw ValidationException::withMessages(['email' => 'Too many confirmation emails today. Try again tomorrow.']);
+            }
+        }
+
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::hit($key, decaySeconds: 86400);
+        }
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertChannelConfirmationController;
 use App\Http\Controllers\AlertChannelController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\PublicStatusPageController;
@@ -13,6 +14,12 @@ Route::get('/status/{slug}', PublicStatusPageController::class)
     ->withoutMiddleware('web')
     ->middleware('throttle:60,1')
     ->name('status-pages.public');
+
+// For the owner of an alert address, who may not have an account.
+Route::middleware(['signed', 'throttle:20,1'])->controller(AlertChannelConfirmationController::class)->group(function () {
+    Route::get('/alert-channels/{alertChannel}/confirmation', 'show')->name('alert-channels.confirmation');
+    Route::post('/alert-channels/{alertChannel}/confirmation', 'store');
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/dashboard', '/monitors')->name('dashboard');

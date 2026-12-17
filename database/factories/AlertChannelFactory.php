@@ -23,7 +23,18 @@ class AlertChannelFactory extends Factory
             'team_id' => Team::factory(),
             'type' => AlertChannelType::Email,
             'config' => ['email' => fake()->unique()->safeEmail()],
+            'confirmed_at' => now(),
         ];
+    }
+
+    /**
+     * Indicate that the owner has not agreed to receive alerts yet.
+     */
+    public function unconfirmed(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'confirmed_at' => null,
+        ]);
     }
 
     /**

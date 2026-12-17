@@ -6,15 +6,20 @@
         <p role="status" class="mt-6 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('status') }}</p>
     @endif
 
-    @if ($channels->isEmpty())
-        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Nobody receives alerts. Add an email address or a Telegram chat below.</p>
-    @else
+    @if ($channels->whereNotNull('confirmed_at')->isEmpty())
+        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Nobody receives alerts. Add an email address or a Telegram chat below, and confirm it.</p>
+    @endif
+
+    @if ($channels->isNotEmpty())
         <ul class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             @foreach ($channels as $channel)
                 <li class="flex items-center justify-between gap-4 px-4 py-3">
                     <div class="min-w-0">
                         <p class="truncate">{{ $channel->destination() }}</p>
                         <p class="text-sm text-slate-600">{{ $channel->type->name }}</p>
+                        @unless ($channel->confirmed_at)
+                            <p class="text-sm text-amber-800">Waiting for confirmation. The link works for {{ App\Models\AlertChannel::DAYS_TO_CONFIRM }} days. To send a new one, remove this address and add it again.</p>
+                        @endunless
                     </div>
                     <form method="POST" action="{{ route('alert-channels.destroy', $channel) }}">
                         @csrf

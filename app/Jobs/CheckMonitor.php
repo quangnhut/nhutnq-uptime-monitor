@@ -115,7 +115,7 @@ class CheckMonitor implements ShouldQueue
 
         if ($incident = $monitor->openIncident) {
             $incident->update(['resolved_at' => now()]);
-            Notification::send($monitor->team->alertChannels, new MonitorRecovered($incident));
+            Notification::send($monitor->team->alertChannels()->confirmed()->get(), new MonitorRecovered($incident));
         }
     }
 
@@ -131,7 +131,7 @@ class CheckMonitor implements ShouldQueue
 
         if ($isDown && ! $monitor->openIncident) {
             $incident = $monitor->incidents()->create(['started_at' => now(), 'cause' => $error]);
-            Notification::send($monitor->team->alertChannels, new MonitorDown($incident));
+            Notification::send($monitor->team->alertChannels()->confirmed()->get(), new MonitorDown($incident));
         }
     }
 }

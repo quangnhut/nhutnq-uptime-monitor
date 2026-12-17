@@ -52,6 +52,8 @@ class CreateNewUser implements CreatesNewUsers
             $team->alertChannels()->create([
                 'type' => AlertChannelType::Email,
                 'config' => ['email' => $user->email],
+                // No extra link: users cannot add monitors before they verify this address.
+                'confirmed_at' => now(),
             ]);
 
             return $user;

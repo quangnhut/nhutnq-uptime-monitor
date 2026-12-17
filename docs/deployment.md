@@ -84,7 +84,3 @@ else, check `https://your-domain/up`.
 ```bash
 prod logs -f web horizon scheduler
 ```
-
-## Before opening registration to the public
-
-Confirm alert addresses with a link, so nobody can send alerts to strangers.
