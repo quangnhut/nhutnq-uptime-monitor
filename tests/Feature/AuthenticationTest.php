@@ -51,6 +51,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
         $this->assertSame("Ada's team", $user->teams->sole()->name);
         $this->assertSame(TeamRole::Owner, $user->teams->sole()->pivot->role);
+        $this->assertSame(['email' => 'ada@example.com'], $user->teams->sole()->alertChannels()->sole()->config);
         $this->get('/dashboard')->assertRedirect('/monitors');
     }
 

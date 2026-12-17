@@ -7,12 +7,15 @@ use App\Models\Monitor;
 use App\Monitoring\BlockedAddressException;
 use App\Monitoring\LimitResponseSize;
 use App\Monitoring\OnlyPublicHosts;
+use App\Notifications\MonitorDown;
+use App\Notifications\MonitorRecovered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 
 class CheckMonitor implements ShouldQueue
 {
@@ -105,7 +108,10 @@ class CheckMonitor implements ShouldQueue
             'consecutive_failures' => 0,
         ]);
 
-        $monitor->openIncident?->update(['resolved_at' => now()]);
+        if ($incident = $monitor->openIncident) {
+            $incident->update(['resolved_at' => now()]);
+            Notification::send($monitor->team->alertChannels, new MonitorRecovered($incident));
+        }
     }
 
     private function recordFailure(Monitor $monitor, string $error): void
@@ -119,7 +125,8 @@ class CheckMonitor implements ShouldQueue
         ]);
 
         if ($isDown && ! $monitor->openIncident) {
-            $monitor->incidents()->create(['cause' => $error]);
+            $incident = $monitor->incidents()->create(['started_at' => now(), 'cause' => $error]);
+            Notification::send($monitor->team->alertChannels, new MonitorDown($incident));
         }
     }
 }

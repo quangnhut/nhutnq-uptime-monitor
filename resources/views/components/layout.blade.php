@@ -12,7 +12,21 @@
     <body class="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased">
         <header class="border-b border-slate-200 bg-white">
             <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-                <a href="{{ url('/') }}" class="font-semibold">{{ config('app.name') }}</a>
+                <div class="flex items-center gap-6">
+                    <a href="{{ url('/') }}" class="font-semibold">{{ config('app.name') }}</a>
+
+                    @auth
+                        <nav class="flex gap-4 text-sm">
+                            @foreach (['monitors' => 'Monitors', 'alert-channels' => 'Alerts'] as $section => $label)
+                                <a
+                                    href="{{ route("{$section}.index") }}"
+                                    @if (request()->routeIs("{$section}.*")) aria-current="page" @endif
+                                    class="text-slate-600 hover:text-slate-900 aria-[current=page]:font-medium aria-[current=page]:text-slate-900"
+                                >{{ $label }}</a>
+                            @endforeach
+                        </nav>
+                    @endauth
+                </div>
 
                 @auth
                     <form method="POST" action="{{ route('logout') }}" class="flex items-center gap-4 text-sm">

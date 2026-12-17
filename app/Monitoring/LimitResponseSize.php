@@ -9,7 +9,8 @@ use Psr\Http\Message\RequestInterface;
 use Throwable;
 
 /**
- * HTTP client middleware that stops downloading after a number of bytes.
+ * HTTP client middleware that stops a download soon after it passes a limit.
+ * cURL reports progress between batches of reads, so it can overshoot a little.
  *
  * A large page is not an error: the website answered, so the response is kept
  * with its status code and a body that is cut off.

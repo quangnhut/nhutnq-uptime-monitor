@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AlertChannelController;
 use App\Http\Controllers\MonitorController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,4 +15,8 @@ Route::middleware('auth')->group(function () {
         ->except('show')
         ->middlewareFor(['edit', 'update'], 'can:update,monitor')
         ->middlewareFor('destroy', 'can:delete,monitor');
+
+    Route::resource('alert-channels', AlertChannelController::class)
+        ->only('index', 'store', 'destroy')
+        ->middlewareFor('destroy', 'can:delete,alert_channel');
 });

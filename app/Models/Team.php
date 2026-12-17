@@ -27,4 +27,9 @@ class Team extends Model
     {
         return $this->hasMany(Monitor::class);
     }
+
+    public function alertChannels(): HasMany
+    {
+        return $this->hasMany(AlertChannel::class);
+    }
 }

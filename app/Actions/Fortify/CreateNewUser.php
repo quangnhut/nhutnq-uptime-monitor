@@ -2,6 +2,7 @@
 
 namespace App\Actions\Fortify;
 
+use App\Enums\AlertChannelType;
 use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
@@ -18,7 +19,8 @@ class CreateNewUser implements CreatesNewUsers
     use PasswordValidationRules;
 
     /**
-     * Validate and create a newly registered user, with a team they own.
+     * Validate and create a newly registered user, with a team they own
+     * and email alerts to their own address.
      *
      * @param  array<string, string>  $input
      *
@@ -47,6 +49,10 @@ class CreateNewUser implements CreatesNewUsers
 
             $team = Team::create(['name' => Str::limit($input['name'], 240, '')."'s team"]);
             $team->users()->attach($user, ['role' => TeamRole::Owner]);
+            $team->alertChannels()->create([
+                'type' => AlertChannelType::Email,
+                'config' => ['email' => $user->email],
+            ]);
 
             return $user;
         });

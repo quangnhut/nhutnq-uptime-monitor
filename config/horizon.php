@@ -98,6 +98,7 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'redis:alerts' => 60,
     ],
 
     /*
@@ -210,6 +211,21 @@ return [
             'timeout' => 60,
             'nice' => 0,
         ],
+
+        // Alerts have their own workers, so slow mail never delays checks.
+        'supervisor-alerts' => [
+            'connection' => 'redis',
+            'queue' => ['alerts'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'time',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 128,
+            'tries' => 1,
+            'timeout' => 60,
+            'nice' => 0,
+        ],
     ],
 
     'environments' => [
@@ -219,11 +235,17 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
+            'supervisor-alerts' => [
+                'maxProcesses' => 3,
+            ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-alerts' => [
+                'maxProcesses' => 1,
             ],
         ],
     ],
