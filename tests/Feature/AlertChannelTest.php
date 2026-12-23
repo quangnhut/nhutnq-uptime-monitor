@@ -17,6 +17,8 @@ class AlertChannelTest extends TestCase
 
     private const TOKEN = '123456:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
 
+    private const WEBHOOK_URL = 'https://hooks.example.com/services/T000/B000/secret';
+
     private User $user;
 
     private Team $team;
@@ -118,6 +120,51 @@ class AlertChannelTest extends TestCase
             ->assertSessionHasErrors('chat_id');
 
         Http::assertNothingSent();
+    }
+
+    public function test_a_webhook_is_added_after_a_test_message(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('ok')]);
+
+        $this->actingAs($this->user)
+            ->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => self::WEBHOOK_URL])
+            ->assertRedirect('/alert-channels');
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::WEBHOOK_URL
+            && $request->method() === 'POST'
+            && str_contains($request['text'], 'will send alerts here'));
+        $channel = $this->team->alertChannels()->sole();
+        $this->assertSame(['webhook_url' => self::WEBHOOK_URL], $channel->config);
+        $this->assertNotNull($channel->confirmed_at);
+        $this->get('/alert-channels')->assertSee('hooks.example.com')->assertDontSee('T000/B000');
+    }
+
+    public function test_a_webhook_is_not_added_when_the_test_message_fails(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('no_service', 404)]);
+
+        $this->actingAs($this->user)
+            ->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => self::WEBHOOK_URL])
+            ->assertSessionHasErrors(['webhook_url' => 'The webhook refused the message: status 404']);
+
+        $this->assertDatabaseEmpty('alert_channels');
+        $this->assertNull(session()->getOldInput('webhook_url'));
+    }
+
+    public function test_invalid_and_internal_webhook_urls_are_rejected_without_sending(): void
+    {
+        $this->fakeDns(['internal.test' => ['10.0.0.5']]);
+        Http::fake();
+        AlertChannel::factory()->webhook()->for($this->team)->create(['config' => ['webhook_url' => self::WEBHOOK_URL]]);
+
+        foreach (['', 'not a url', 'http://hooks.example.com/plain-http', 'https://internal.test/hook', 'https://localhost/hook', self::WEBHOOK_URL] as $url) {
+            $this->actingAs($this->user)
+                ->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => $url])
+                ->assertSessionHasErrors('webhook_url');
+        }
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('alert_channels', 1);
     }
 
     public function test_only_team_members_can_remove_an_address(): void

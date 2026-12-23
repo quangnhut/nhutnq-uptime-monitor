@@ -9,6 +9,8 @@ use App\Models\Team;
 use App\Notifications\ConfirmAlertAddress;
 use App\Services\Telegram;
 use App\Services\TelegramException;
+use App\Services\Webhook;
+use App\Services\WebhookException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -25,17 +27,25 @@ class AlertChannelController extends Controller
         ]);
     }
 
-    public function store(AlertChannelRequest $request, Telegram $telegram): RedirectResponse
+    public function store(AlertChannelRequest $request, Telegram $telegram, Webhook $webhook): RedirectResponse
     {
         $type = $request->enum('type', AlertChannelType::class);
         $config = $request->config();
 
+        // Find wrong settings now, instead of during the first outage.
         if ($type === AlertChannelType::Telegram) {
-            // Find wrong settings now, instead of during the first outage.
             try {
                 $telegram->send($config['bot_token'], $config['chat_id'], config('app.name').' will send alerts to this chat.');
             } catch (TelegramException $exception) {
                 throw ValidationException::withMessages(['chat_id' => $exception->getMessage()]);
+            }
+        }
+
+        if ($type === AlertChannelType::Webhook) {
+            try {
+                $webhook->send($config['webhook_url'], ['text' => config('app.name').' will send alerts here.', 'event' => 'test']);
+            } catch (WebhookException $exception) {
+                throw ValidationException::withMessages(['webhook_url' => $exception->getMessage()]);
             }
         }
 

@@ -47,6 +47,8 @@ class AlertChannel extends Model
         return match ($this->type) {
             AlertChannelType::Email => $this->config['email'],
             AlertChannelType::Telegram => "Chat {$this->config['chat_id']}",
+            // The rest of the URL is often a secret.
+            AlertChannelType::Webhook => parse_url($this->config['webhook_url'], PHP_URL_HOST),
         };
     }
 

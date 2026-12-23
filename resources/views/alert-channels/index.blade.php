@@ -7,7 +7,7 @@
     @endif
 
     @if ($channels->whereNotNull('confirmed_at')->isEmpty())
-        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Nobody receives alerts. Add an email address or a Telegram chat below, and confirm it.</p>
+        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Nobody receives alerts. Add an email address, a Telegram chat or a webhook below, and confirm it.</p>
     @endif
 
     @if ($channels->isNotEmpty())
@@ -55,6 +55,17 @@
                 <x-field label="Bot token" name="bot_token" type="password" required autocomplete="off" />
                 <x-field label="Chat ID" name="chat_id" required autocomplete="off" />
                 <x-button>Add Telegram</x-button>
+            </form>
+        </section>
+
+        <section class="rounded-lg border border-slate-200 bg-white p-6">
+            <h2 class="mb-4 font-semibold">Add a webhook</h2>
+            <p class="mb-4 text-sm text-slate-600">We post JSON to this URL. Slack incoming webhooks show the <code>text</code> field as the message. We will send a test message.</p>
+            <form method="POST" action="{{ route('alert-channels.store') }}" class="space-y-4">
+                @csrf
+                <input type="hidden" name="type" value="webhook">
+                <x-field label="Webhook URL" name="webhook_url" type="password" required maxlength="2048" autocomplete="off" placeholder="https://hooks.slack.com/services/..." />
+                <x-button>Add webhook</x-button>
             </form>
         </section>
     </div>

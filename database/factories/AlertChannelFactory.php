@@ -47,4 +47,15 @@ class AlertChannelFactory extends Factory
             'config' => ['bot_token' => '123456:'.str_repeat('a', 35), 'chat_id' => '-1001234'],
         ]);
     }
+
+    /**
+     * Indicate that alerts are posted to a webhook.
+     */
+    public function webhook(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'type' => AlertChannelType::Webhook,
+            'config' => ['webhook_url' => 'https://hooks.example.com/services/T000/B000/'.fake()->unique()->lexify('????????????')],
+        ]);
+    }
 }

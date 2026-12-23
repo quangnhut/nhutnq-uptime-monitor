@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\AlertChannelType;
+use App\Rules\PublicUrl;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -28,6 +29,9 @@ class AlertChannelRequest extends FormRequest
                     'bot_token' => ['required', 'string', 'regex:/^\d{1,20}:[A-Za-z0-9_-]{30,100}$/D'],
                     'chat_id' => ['bail', 'required', 'string', 'regex:/^(-?\d{1,20}|@\w{5,32})$/D', $this->notAddedYet(...)],
                 ],
+                AlertChannelType::Webhook => [
+                    'webhook_url' => ['bail', 'required', 'string', 'max:2048', 'url:https', new PublicUrl, $this->notAddedYet(...)],
+                ],
                 null => [],
             },
         ];
@@ -43,6 +47,7 @@ class AlertChannelRequest extends FormRequest
         return [
             'bot_token.regex' => 'This is not a bot token. It looks like 123456:ABC-DEF...',
             'chat_id.regex' => 'Enter a number such as -1001234567890, or a channel name such as @mychannel.',
+            'webhook_url.url' => 'Enter a URL that starts with https://',
         ];
     }
 

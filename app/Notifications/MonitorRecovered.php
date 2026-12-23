@@ -30,4 +30,12 @@ class MonitorRecovered extends IncidentNotification
             "It was down for {$this->incident->duration()}.",
         ]);
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toWebhook(AlertChannel $channel): array
+    {
+        return $this->webhookPayload('monitor.recovered', $this->toTelegram($channel));
+    }
 }

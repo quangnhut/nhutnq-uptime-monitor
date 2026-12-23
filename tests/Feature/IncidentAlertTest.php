@@ -9,6 +9,7 @@ use App\Models\Monitor;
 use App\Notifications\MonitorDown;
 use App\Notifications\MonitorRecovered;
 use App\Services\TelegramException;
+use App\Services\WebhookException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Notifications\SendQueuedNotifications;
@@ -161,6 +162,85 @@ class IncidentAlertTest extends TestCase
                 $this->assertStringNotContainsString($token, (string) $exception);
             }
         }
+    }
+
+    public function test_webhook_channels_get_both_alerts(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('ok')]);
+        $monitor = Monitor::factory()->create(['name' => 'Our shop', 'url' => 'https://shop.example.com']);
+        $incident = Incident::factory()->for($monitor)->create([
+            'started_at' => '2026-01-01 12:00:00',
+            'cause' => 'Expected status 200, got 500',
+        ]);
+        $channel = AlertChannel::factory()->webhook()->for($monitor->team)->create();
+
+        $channel->notify(new MonitorDown($incident));
+        $incident->update(['resolved_at' => '2026-01-01 12:10:00']);
+        $channel->notify(new MonitorRecovered($incident));
+
+        [$down, $recovered] = Http::recorded()->map(fn (array $pair) => $pair[0])->all();
+        $this->assertSame($channel->config['webhook_url'], $down->url());
+        $this->assertSame('monitor.down', $down['event']);
+        $this->assertStringContainsString('Our shop is down', $down['text']);
+        $this->assertSame(['id' => $monitor->id, 'name' => 'Our shop', 'url' => 'https://shop.example.com'], $down['monitor']);
+        $this->assertSame([
+            'id' => $incident->id,
+            'started_at' => '2026-01-01T12:00:00+00:00',
+            'resolved_at' => null,
+            'cause' => 'Expected status 200, got 500',
+        ], $down['incident']);
+        $this->assertSame('monitor.recovered', $recovered['event']);
+        $this->assertStringContainsString('It was down for 10 minutes.', $recovered['text']);
+        $this->assertSame('2026-01-01T12:10:00+00:00', $recovered['incident']['resolved_at']);
+    }
+
+    public function test_webhook_alerts_use_the_alerts_queue(): void
+    {
+        Queue::fake();
+
+        AlertChannel::factory()->webhook()->create()->notify(new MonitorDown(Incident::factory()->create()));
+
+        Queue::assertPushedOn('alerts', SendQueuedNotifications::class);
+    }
+
+    public function test_webhook_errors_are_retried_without_revealing_the_url(): void
+    {
+        $channel = AlertChannel::factory()->webhook()->create();
+        $incident = Incident::factory()->create();
+        $url = $channel->config['webhook_url'];
+        $failures = [
+            Http::failedConnection("cURL error 28 for {$url}"),
+            Http::response('server error', 500),
+            Http::response('', 302, ['Location' => 'https://example.com/']),
+        ];
+
+        foreach ($failures as $failure) {
+            Http::swap(new Factory);
+            Http::fake(['*' => $failure]);
+
+            try {
+                $channel->notify(new MonitorDown($incident));
+                $this->fail('The job must fail, so the queue tries again.');
+            } catch (WebhookException $exception) {
+                $this->assertStringNotContainsString($url, (string) $exception);
+            }
+        }
+    }
+
+    public function test_a_webhook_whose_domain_now_points_inside_is_not_called(): void
+    {
+        $channel = AlertChannel::factory()->webhook()->create();
+        $this->fakeDns([parse_url($channel->config['webhook_url'], PHP_URL_HOST) => ['10.0.0.5']]);
+        Http::fake();
+
+        try {
+            $channel->notify(new MonitorDown(Incident::factory()->create()));
+            $this->fail('The job must fail.');
+        } catch (WebhookException $exception) {
+            $this->assertSame('The webhook URL must point to a public website.', $exception->getMessage());
+        }
+
+        Http::assertNothingSent();
     }
 
     private function runChecks(Monitor $monitor, int ...$statusCodes): void

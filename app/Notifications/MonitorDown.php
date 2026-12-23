@@ -33,4 +33,12 @@ class MonitorDown extends IncidentNotification
             "Reason: {$this->incident->cause}",
         ]);
     }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toWebhook(AlertChannel $channel): array
+    {
+        return $this->webhookPayload('monitor.down', $this->toTelegram($channel));
+    }
 }

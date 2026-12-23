@@ -3,11 +3,12 @@
 namespace App\Notifications\Concerns;
 
 use App\Notifications\Channels\TelegramChannel;
+use App\Notifications\Channels\WebhookChannel;
 use Illuminate\Bus\Queueable;
 
 /**
  * Sends a notification from the "alerts" queue, with retries. The separate queue
- * keeps slow mail servers or Telegram from delaying checks.
+ * keeps slow mail servers, Telegram or webhooks from delaying checks.
  */
 trait RetriesDelivery
 {
@@ -38,6 +39,7 @@ trait RetriesDelivery
         return [
             'mail' => 'alerts',
             TelegramChannel::class => 'alerts',
+            WebhookChannel::class => 'alerts',
         ];
     }
 }

@@ -17,8 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->authenticateSessions();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Never keep the token in the session after a validation error.
-        $exceptions->dontFlash('bot_token');
+        // Never keep secrets in the session after a validation error.
+        $exceptions->dontFlash(['bot_token', 'webhook_url']);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
