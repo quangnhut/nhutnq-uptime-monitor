@@ -31,7 +31,11 @@
                 @auth
                     <form method="POST" action="{{ route('logout') }}" class="flex items-center gap-4 text-sm">
                         @csrf
-                        <span class="max-w-48 truncate text-slate-600">{{ auth()->user()->name }}</span>
+                        <a
+                            href="{{ route('account.edit') }}"
+                            @if (request()->routeIs('account.*')) aria-current="page" @endif
+                            class="max-w-48 truncate text-slate-600 hover:text-slate-900 aria-[current=page]:font-medium aria-[current=page]:text-slate-900"
+                        >{{ auth()->user()->name }}</a>
                         <button type="submit" class="font-medium text-emerald-700 hover:underline">Log out</button>
                     </form>
                 @endauth

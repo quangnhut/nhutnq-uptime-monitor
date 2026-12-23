@@ -22,6 +22,9 @@ Route::middleware(['signed', 'throttle:20,1'])->controller(AlertChannelConfirmat
     Route::post('/alert-channels/{alertChannel}/confirmation', 'store');
 });
 
+// Not behind "verified": after mistyping a new email address, users must be able to fix it.
+Route::view('/account', 'account.edit')->middleware('auth')->name('account.edit');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/dashboard', '/monitors')->name('dashboard');
 

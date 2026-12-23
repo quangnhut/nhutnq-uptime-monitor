@@ -7,6 +7,6 @@
             <x-button>Send a new link</x-button>
         </form>
 
-        <p>Is this address wrong? Log out and register again with the right one.</p>
+        <p>Is this address wrong? <a href="{{ route('account.edit') }}" class="font-medium text-emerald-700 hover:underline">Change it</a>.</p>
     </div>
 </x-auth-card>
