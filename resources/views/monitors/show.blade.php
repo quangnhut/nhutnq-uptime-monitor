@@ -18,7 +18,7 @@
                 <span data-live-indicator class="sr-only"></span>
             </div>
             <p class="mt-1 truncate text-sm text-slate-600">{{ $monitor->url }}</p>
-            <p class="text-sm text-slate-600">{{ App\Http\Requests\MonitorRequest::INTERVALS[$monitor->interval_seconds] ?? "Every {$monitor->interval_seconds} seconds" }}, expects status {{ $monitor->expected_status }}</p>
+            <p class="text-sm text-slate-600">{{ App\Http\Requests\MonitorRequest::INTERVALS[$monitor->interval_seconds] ?? "Every {$monitor->interval_seconds} seconds" }}, expects status {{ $monitor->expected_status }}@if ($monitor->keyword) and the text “{{ $monitor->keyword }}”@endif</p>
             @if ($monitor->certificate_expires_at)
                 <p @class([
                     'text-sm',

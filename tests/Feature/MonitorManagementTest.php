@@ -60,6 +60,24 @@ class MonitorManagementTest extends TestCase
         $this->assertSame(300, $monitor->interval_seconds);
     }
 
+    public function test_a_keyword_is_optional(): void
+    {
+        $this->actingAs($this->user)->post('/monitors', $this->input(['name' => 'With', 'keyword' => 'Welcome']));
+        $this->post('/monitors', $this->input(['name' => 'Without', 'keyword' => '']));
+
+        $this->assertSame('Welcome', $this->team->monitors()->where('name', 'With')->value('keyword'));
+        $this->assertNull($this->team->monitors()->where('name', 'Without')->value('keyword'));
+    }
+
+    public function test_the_monitor_page_shows_the_keyword_escaped(): void
+    {
+        $monitor = Monitor::factory()->for($this->team)->create(['keyword' => '<script>alert(1)</script>']);
+
+        $this->actingAs($this->user)->get("/monitors/{$monitor->id}")
+            ->assertSee('&lt;script&gt;', false)
+            ->assertDontSee('<script>alert(1)</script>', false);
+    }
+
     public function test_system_fields_cannot_be_set_from_the_form(): void
     {
         $otherTeam = Team::factory()->create();
@@ -103,6 +121,7 @@ class MonitorManagementTest extends TestCase
             'interval not offered' => [['interval_seconds' => 1]],
             'timeout too long' => [['timeout_seconds' => 31]],
             'impossible status code' => [['expected_status' => 999]],
+            'keyword too long' => [['keyword' => str_repeat('a', 256)]],
         ];
     }
 

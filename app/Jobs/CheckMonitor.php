@@ -8,15 +8,18 @@ use App\Models\Monitor;
 use App\Monitoring\BlockedAddressException;
 use App\Monitoring\LimitResponseSize;
 use App\Monitoring\OnlyPublicHosts;
+use App\Monitoring\ResponseText;
 use App\Notifications\MonitorDown;
 use App\Notifications\MonitorRecovered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 class CheckMonitor implements ShouldQueue
 {
@@ -80,14 +83,16 @@ class CheckMonitor implements ShouldQueue
         $startedAt = hrtime(true);
 
         try {
-            $statusCode = Http::timeout($monitor->timeout_seconds)
+            $response = Http::timeout($monitor->timeout_seconds)
                 ->withMiddleware(app(OnlyPublicHosts::class))
                 ->withMiddleware(new LimitResponseSize)
-                ->get($monitor->url)
-                ->status();
+                ->get($monitor->url);
+            $statusCode = $response->status();
 
             if ($statusCode !== $monitor->expected_status) {
                 $error = "Expected status {$monitor->expected_status}, got {$statusCode}";
+            } elseif ($monitor->keyword !== null) {
+                $error = $this->findKeyword($response, $monitor->keyword);
             }
         } catch (ConnectionException|BlockedAddressException $exception) {
             $error = $exception->getMessage();
@@ -104,6 +109,20 @@ class CheckMonitor implements ShouldQueue
             'response_ms' => intdiv(hrtime(true) - $startedAt, 1_000_000),
             'error' => $error,
         ];
+    }
+
+    /**
+     * Get the error when the page does not contain the keyword.
+     */
+    private function findKeyword(Response $response, string $keyword): ?string
+    {
+        $text = (new ResponseText)->of($response);
+
+        if ($text === null) {
+            return 'The page is compressed in a way that cannot be searched for the keyword';
+        }
+
+        return Str::contains($text, $keyword, ignoreCase: true) ? null : "The page does not contain \"{$keyword}\"";
     }
 
     private function recordSuccess(Monitor $monitor): void

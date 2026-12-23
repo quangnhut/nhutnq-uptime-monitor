@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'interval_seconds',
     'timeout_seconds',
     'expected_status',
+    'keyword',
     'is_active',
     'status',
     'consecutive_failures',

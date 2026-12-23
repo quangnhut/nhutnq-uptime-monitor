@@ -35,6 +35,7 @@ class MonitorRequest extends FormRequest
             // Stay well below the 60 second Horizon job timeout.
             'timeout_seconds' => ['required', 'integer', 'between:1,30'],
             'expected_status' => ['required', 'integer', 'between:200,599'],
+            'keyword' => ['nullable', 'string', 'max:255'],
             'is_active' => ['required', 'boolean'],
         ];
     }

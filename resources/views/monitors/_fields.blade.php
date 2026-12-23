@@ -17,6 +17,11 @@
 <x-field label="Expected status code" name="expected_status" type="number" :value="$monitor->expected_status" required min="200" max="599" />
 
 <div>
+    <x-field label="Keyword (optional)" name="keyword" :value="$monitor->keyword" maxlength="255" />
+    <p class="mt-1 text-sm text-slate-600">The page must contain this text, in any letter case. Only the first megabyte of the page is searched.</p>
+</div>
+
+<div>
     <input type="hidden" name="is_active" value="0">
     <label class="flex items-center gap-2 text-sm">
         <input type="checkbox" name="is_active" value="1" class="accent-emerald-700" @checked(old('is_active', $monitor->is_active))>
