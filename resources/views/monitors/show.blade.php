@@ -23,6 +23,14 @@
         <a href="{{ route('monitors.edit', $monitor) }}" class="shrink-0 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Edit</a>
     </div>
 
+    @if (session('status'))
+        <p role="status" class="mt-6 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('status') }}</p>
+    @endif
+
+    @if ($currentWindow = $maintenanceWindows->first(fn ($window) => $window->starts_at->isPast()))
+        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">In maintenance until {{ $currentWindow->ends_at->format('Y-m-d H:i') }} UTC. Checks continue, but no alerts are sent.</p>
+    @endif
+
     <section class="mt-8">
         <h2 class="text-lg font-semibold">Uptime</h2>
         <dl class="mt-3 grid grid-cols-3 gap-4 rounded-lg border border-slate-200 bg-white p-4">
@@ -97,6 +105,33 @@
                 </table>
             </details>
         </div>
+    </section>
+
+    <section class="mt-8">
+        <h2 class="text-lg font-semibold">Maintenance</h2>
+        <p class="mt-1 text-sm text-slate-600">During maintenance, checks continue but a failure sends no alert. If the website still fails afterwards, you get the alert then.</p>
+
+        @if ($maintenanceWindows->isNotEmpty())
+            <ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+                @foreach ($maintenanceWindows as $window)
+                    <li class="flex items-center justify-between gap-4 px-4 py-3">
+                        <p class="tabular-nums">{{ $window->starts_at->format('Y-m-d H:i') }} to {{ $window->ends_at->format('Y-m-d H:i') }} UTC</p>
+                        <form method="POST" action="{{ route('monitors.maintenance-windows.destroy', [$monitor, $window]) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-sm font-medium text-red-700 hover:underline">Remove</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        <form method="POST" action="{{ route('monitors.maintenance-windows.store', $monitor) }}" class="mt-3 flex flex-wrap items-end gap-4 rounded-lg border border-slate-200 bg-white p-4">
+            @csrf
+            <x-field label="Start (UTC)" name="starts_at" type="datetime-local" required />
+            <x-field label="End (UTC)" name="ends_at" type="datetime-local" required />
+            <div><x-button>Schedule maintenance</x-button></div>
+        </form>
     </section>
 
     <section class="mt-8">

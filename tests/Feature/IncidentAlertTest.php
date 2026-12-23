@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Jobs\CheckMonitor;
 use App\Models\AlertChannel;
 use App\Models\Incident;
+use App\Models\MaintenanceWindow;
 use App\Models\Monitor;
 use App\Notifications\MonitorDown;
 use App\Notifications\MonitorRecovered;
@@ -54,6 +55,62 @@ class IncidentAlertTest extends TestCase
 
         Notification::assertSentTo($ours, MonitorDown::class);
         Notification::assertNotSentTo($theirs, MonitorDown::class);
+    }
+
+    public function test_an_outage_during_maintenance_sends_no_alert(): void
+    {
+        Notification::fake();
+        $monitor = Monitor::factory()->up()->create();
+        AlertChannel::factory()->for($monitor->team)->create();
+        MaintenanceWindow::factory()->for($monitor)->current()->create();
+
+        $this->runChecks($monitor, 500, 500, 500, 200);
+
+        Notification::assertNothingSent();
+        $this->assertDatabaseEmpty('incidents');
+    }
+
+    public function test_a_website_still_down_after_maintenance_is_alerted_on_the_next_failure(): void
+    {
+        Notification::fake();
+        $monitor = Monitor::factory()->up()->create();
+        $channel = AlertChannel::factory()->for($monitor->team)->create();
+        MaintenanceWindow::factory()->for($monitor)->create(['starts_at' => now()->subHour(), 'ends_at' => now()->addMinutes(5)]);
+
+        $this->runChecks($monitor, 500, 500);
+        Notification::assertNothingSent();
+
+        $this->travel(5)->minutes();
+        $this->runChecks($monitor, 500);
+
+        Notification::assertSentToTimes($channel, MonitorDown::class, 1);
+        $this->assertNull($monitor->incidents()->sole()->resolved_at);
+    }
+
+    public function test_an_incident_from_before_maintenance_still_sends_its_recovery(): void
+    {
+        Notification::fake();
+        $monitor = Monitor::factory()->down()->create();
+        $channel = AlertChannel::factory()->for($monitor->team)->create();
+        Incident::factory()->for($monitor)->create();
+        MaintenanceWindow::factory()->for($monitor)->current()->create();
+
+        $this->runChecks($monitor, 200);
+
+        Notification::assertSentTo($channel, MonitorRecovered::class);
+    }
+
+    public function test_maintenance_of_another_monitor_or_in_the_future_does_not_hold_alerts_back(): void
+    {
+        Notification::fake();
+        $monitor = Monitor::factory()->up()->create();
+        $channel = AlertChannel::factory()->for($monitor->team)->create();
+        MaintenanceWindow::factory()->for($monitor)->create();
+        MaintenanceWindow::factory()->current()->create();
+
+        $this->runChecks($monitor, 500, 500);
+
+        Notification::assertSentTo($channel, MonitorDown::class);
     }
 
     public function test_alerts_are_queued_separately_with_retries(): void

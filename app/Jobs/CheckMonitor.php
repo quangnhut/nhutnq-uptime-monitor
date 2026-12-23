@@ -129,7 +129,9 @@ class CheckMonitor implements ShouldQueue
             'consecutive_failures' => $failures,
         ]);
 
-        if ($isDown && ! $monitor->openIncident) {
+        // No incident, and so no alert, during maintenance. If the website still fails
+        // afterwards, the next failure opens the incident.
+        if ($isDown && ! $monitor->openIncident && ! $monitor->maintenanceWindows()->current()->exists()) {
             $incident = $monitor->incidents()->create(['started_at' => now(), 'cause' => $error]);
             Notification::send($monitor->team->alertChannels()->confirmed()->get(), new MonitorDown($incident));
         }

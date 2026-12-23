@@ -42,6 +42,7 @@ class MonitorController extends Controller
                 ?? ['24 hours' => null, '7 days' => null, '30 days' => null],
             'hours' => $this->hourlyResponseTimes($monitor),
             'incidents' => $monitor->incidents()->latest('started_at')->limit(10)->get(),
+            'maintenanceWindows' => $monitor->maintenanceWindows()->notEnded()->orderBy('starts_at')->get(),
             'checks' => $monitor->checks()->latest('checked_at')->latest('id')->paginate(25),
         ]);
     }

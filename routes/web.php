@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AlertChannelConfirmationController;
 use App\Http\Controllers\AlertChannelController;
+use App\Http\Controllers\MaintenanceWindowController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\PublicStatusPageController;
 use App\Http\Controllers\StatusPageController;
@@ -28,6 +29,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middlewareFor('show', 'can:view,monitor')
         ->middlewareFor(['edit', 'update'], 'can:update,monitor')
         ->middlewareFor('destroy', 'can:delete,monitor');
+
+    // Scoped, so a window of another monitor cannot be reached through this one.
+    Route::resource('monitors.maintenance-windows', MaintenanceWindowController::class)
+        ->only('store', 'destroy')
+        ->scoped()
+        ->middleware('can:update,monitor');
 
     Route::resource('alert-channels', AlertChannelController::class)
         ->only('index', 'store', 'destroy')

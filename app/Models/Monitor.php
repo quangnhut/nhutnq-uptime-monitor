@@ -56,6 +56,11 @@ class Monitor extends Model
         return $this->hasMany(Incident::class);
     }
 
+    public function maintenanceWindows(): HasMany
+    {
+        return $this->hasMany(MaintenanceWindow::class);
+    }
+
     public function openIncident(): HasOne
     {
         return $this->hasOne(Incident::class)->whereNull('resolved_at');
