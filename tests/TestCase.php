@@ -2,7 +2,11 @@
 
 namespace Tests;
 
+use App\Monitoring\CertificateException;
+use App\Monitoring\CertificateReader;
 use App\Monitoring\DnsResolver;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -12,6 +16,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->fakeDns();
+        $this->fakeCertificate(null);
     }
 
     /**
@@ -31,6 +36,22 @@ abstract class TestCase extends BaseTestCase
             public function addresses(string $host): array
             {
                 return $this->hosts[$host] ?? ['93.184.215.14'];
+            }
+        });
+    }
+
+    /**
+     * Answer certificate reads without the network. Null means it cannot be read.
+     */
+    protected function fakeCertificate(?CarbonInterface $expiresAt): void
+    {
+        $this->app->instance(CertificateReader::class, new class($expiresAt) extends CertificateReader
+        {
+            public function __construct(private ?CarbonInterface $expiresAt) {}
+
+            public function expiresAt(string $url, int $timeoutSeconds): CarbonImmutable
+            {
+                return $this->expiresAt?->toImmutable() ?? throw new CertificateException('Could not connect.');
             }
         });
     }

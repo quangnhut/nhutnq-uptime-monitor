@@ -3,14 +3,14 @@
 namespace App\Notifications\Channels;
 
 use App\Models\AlertChannel;
-use App\Notifications\IncidentNotification;
+use App\Notifications\AlertNotification;
 use App\Services\Telegram;
 
 class TelegramChannel
 {
     public function __construct(private Telegram $telegram) {}
 
-    public function send(AlertChannel $channel, IncidentNotification $notification): void
+    public function send(AlertChannel $channel, AlertNotification $notification): void
     {
         $this->telegram->send(
             $channel->config['bot_token'],

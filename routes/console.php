@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\DispatchCertificateChecks;
 use App\Console\Commands\DispatchDueChecks;
 use App\Console\Commands\PruneChecks;
 use Illuminate\Support\Facades\Schedule;
@@ -9,3 +10,5 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command(DispatchDueChecks::class)->everyMinute();
 
 Schedule::command(PruneChecks::class)->dailyAt('03:00')->withoutOverlapping(60);
+
+Schedule::command(DispatchCertificateChecks::class)->dailyAt('04:00');

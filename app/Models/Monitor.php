@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'status',
     'consecutive_failures',
     'next_check_at',
+    'certificate_expires_at',
+    'certificate_alerted_at',
 ])]
 class Monitor extends Model
 {
@@ -77,6 +79,8 @@ class Monitor extends Model
             'is_active' => 'boolean',
             'status' => MonitorStatus::class,
             'next_check_at' => 'datetime',
+            'certificate_expires_at' => 'datetime',
+            'certificate_alerted_at' => 'datetime',
         ];
     }
 }

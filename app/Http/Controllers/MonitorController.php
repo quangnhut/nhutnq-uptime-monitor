@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\MonitorRequest;
+use App\Jobs\CheckCertificate;
 use App\Models\Monitor;
 use App\Services\StatusReport;
 use Carbon\CarbonImmutable;
@@ -29,7 +30,8 @@ class MonitorController extends Controller
 
     public function store(MonitorRequest $request): RedirectResponse
     {
-        $request->user()->currentTeam()->monitors()->create($request->validated());
+        $monitor = $request->user()->currentTeam()->monitors()->create($request->validated());
+        CheckCertificate::dispatch($monitor->id);
 
         return to_route('monitors.index')->with('status', 'Monitor added.');
     }
@@ -55,7 +57,19 @@ class MonitorController extends Controller
     public function update(MonitorRequest $request, Monitor $monitor): RedirectResponse
     {
         // Check again right away, so a new URL or shorter interval takes effect now.
-        $monitor->update([...$request->validated(), 'next_check_at' => now()]);
+        $monitor->fill([...$request->validated(), 'next_check_at' => now()]);
+        $isNewUrl = $monitor->isDirty('url');
+
+        if ($isNewUrl) {
+            // The certificate of the old URL says nothing about the new one.
+            $monitor->fill(['certificate_expires_at' => null, 'certificate_alerted_at' => null]);
+        }
+
+        $monitor->save();
+
+        if ($isNewUrl) {
+            CheckCertificate::dispatch($monitor->id);
+        }
 
         return to_route('monitors.index')->with('status', 'Monitor saved.');
     }

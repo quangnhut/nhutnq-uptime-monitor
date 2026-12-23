@@ -19,6 +19,13 @@
             </div>
             <p class="mt-1 truncate text-sm text-slate-600">{{ $monitor->url }}</p>
             <p class="text-sm text-slate-600">{{ App\Http\Requests\MonitorRequest::INTERVALS[$monitor->interval_seconds] ?? "Every {$monitor->interval_seconds} seconds" }}, expects status {{ $monitor->expected_status }}</p>
+            @if ($monitor->certificate_expires_at)
+                <p @class([
+                    'text-sm',
+                    'text-amber-800' => $monitor->certificate_expires_at->lte(now()->addDays(App\Jobs\CheckCertificate::DAYS_BEFORE_ALERT)),
+                    'text-slate-600' => $monitor->certificate_expires_at->gt(now()->addDays(App\Jobs\CheckCertificate::DAYS_BEFORE_ALERT)),
+                ])>Certificate expires {{ $monitor->certificate_expires_at->format('Y-m-d H:i') }} UTC</p>
+            @endif
         </div>
         <a href="{{ route('monitors.edit', $monitor) }}" class="shrink-0 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Edit</a>
     </div>
