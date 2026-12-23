@@ -26,6 +26,35 @@ npm run build
 
 Composer must run before the build: the Dockerfile is in `vendor/laravel/sail`.
 
+### Linux (Linux Mint, Ubuntu)
+
+Install Docker with the Compose plugin and add your user to the `docker` group (log out and back in
+afterwards):
+
+```bash
+sudo apt install docker.io docker-compose-v2
+sudo usermod -aG docker $USER
+```
+
+Install Node.js with nvm or the NodeSource repository. Then, from the project root:
+
+```bash
+cp .env.example .env
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/app" -w /app composer:2 composer install --ignore-platform-reqs --no-scripts
+docker compose build laravel.test
+docker compose up -d
+docker compose exec -u sail laravel.test php artisan key:generate
+docker compose exec -u sail laravel.test php artisan migrate
+docker compose restart horizon scheduler reverb
+npm install
+npm run build
+```
+
+`-u "$(id -u):$(id -g)"` keeps `vendor/` owned by you instead of root. `WWWUSER` and `WWWGROUP` in
+`.env` must match `id -u` and `id -g` (both `1000` by default), or the containers cannot write to
+`storage/`. The daily commands below work the same in bash, and `./vendor/bin/sail` also works on
+Linux (for example `./vendor/bin/sail artisan migrate`).
+
 ## Local addresses
 
 | Service | Address |
