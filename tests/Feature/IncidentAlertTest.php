@@ -194,6 +194,37 @@ class IncidentAlertTest extends TestCase
         $this->assertSame('2026-01-01T12:10:00+00:00', $recovered['incident']['resolved_at']);
     }
 
+    public function test_webhook_alerts_are_signed_with_the_channels_secret(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('ok')]);
+        $this->travelTo('2026-01-01 12:00:00');
+        $channel = AlertChannel::factory()->webhook()->create();
+        $notification = new MonitorDown(Incident::factory()->create());
+        $notification->id = 'a0f6c1de-58b0-4c3e-9d55-3f1e2b7a9c10';
+
+        $channel->notify($notification);
+
+        $request = Http::recorded()->sole()[0];
+        $secretKey = base64_decode(substr($channel->config['signing_secret'], 6));
+        $signed = "a0f6c1de-58b0-4c3e-9d55-3f1e2b7a9c10.1767268800.{$request->body()}";
+        $this->assertSame(['a0f6c1de-58b0-4c3e-9d55-3f1e2b7a9c10'], $request->header('webhook-id'));
+        $this->assertSame(['1767268800'], $request->header('webhook-timestamp'));
+        $this->assertSame(['v1,'.base64_encode(hash_hmac('sha256', $signed, $secretKey, true))], $request->header('webhook-signature'));
+        $this->assertSame('monitor.down', json_decode($request->body(), true)['event']);
+    }
+
+    public function test_webhooks_added_before_signing_still_get_unsigned_alerts(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('ok')]);
+        $channel = AlertChannel::factory()->webhook()->create(['config' => ['webhook_url' => 'https://hooks.example.com/old']]);
+
+        $channel->notify(new MonitorDown(Incident::factory()->create()));
+
+        $request = Http::recorded()->sole()[0];
+        $this->assertNotEmpty($request->header('webhook-id'));
+        $this->assertSame([], $request->header('webhook-signature'));
+    }
+
     public function test_webhook_alerts_use_the_alerts_queue(): void
     {
         Queue::fake();

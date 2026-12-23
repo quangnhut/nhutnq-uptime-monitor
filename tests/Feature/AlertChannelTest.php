@@ -130,13 +130,30 @@ class AlertChannelTest extends TestCase
             ->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => self::WEBHOOK_URL])
             ->assertRedirect('/alert-channels');
 
+        $channel = $this->team->alertChannels()->sole();
+        $secret = $channel->config['signing_secret'];
+        $this->assertSame(self::WEBHOOK_URL, $channel->config['webhook_url']);
+        $this->assertMatchesRegularExpression('/^whsec_[A-Za-z0-9+\/]{43}=$/', $secret);
+        $this->assertNotNull($channel->confirmed_at);
         Http::assertSent(fn (Request $request) => $request->url() === self::WEBHOOK_URL
             && $request->method() === 'POST'
-            && str_contains($request['text'], 'will send alerts here'));
-        $channel = $this->team->alertChannels()->sole();
-        $this->assertSame(['webhook_url' => self::WEBHOOK_URL], $channel->config);
-        $this->assertNotNull($channel->confirmed_at);
-        $this->get('/alert-channels')->assertSee('hooks.example.com')->assertDontSee('T000/B000');
+            && str_contains($request['text'], 'will send alerts here')
+            && $request->header('webhook-signature')[0] === $this->expectedSignature($secret, $request));
+
+        // The secret is shown once, right after adding.
+        $this->get('/alert-channels')->assertSee($secret)->assertSee('hooks.example.com')->assertDontSee('T000/B000');
+        $this->get('/alert-channels')->assertDontSee($secret);
+    }
+
+    public function test_every_webhook_gets_its_own_secret(): void
+    {
+        Http::fake(['hooks.example.com/*' => Http::response('ok')]);
+
+        $this->actingAs($this->user)->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => self::WEBHOOK_URL.'1']);
+        $this->post('/alert-channels', ['type' => 'webhook', 'webhook_url' => self::WEBHOOK_URL.'2']);
+
+        $secrets = $this->team->alertChannels()->get()->map(fn (AlertChannel $channel) => $channel->config['signing_secret']);
+        $this->assertCount(2, $secrets->unique());
     }
 
     public function test_a_webhook_is_not_added_when_the_test_message_fails(): void
@@ -177,6 +194,16 @@ class AlertChannelTest extends TestCase
 
         $this->assertModelMissing($ours);
         $this->assertModelExists($theirs);
+    }
+
+    /**
+     * Compute the signature as a Standard Webhooks receiver would.
+     */
+    private function expectedSignature(string $secret, Request $request): string
+    {
+        $content = $request->header('webhook-id')[0].'.'.$request->header('webhook-timestamp')[0].'.'.$request->body();
+
+        return 'v1,'.base64_encode(hash_hmac('sha256', $content, base64_decode(substr($secret, 6)), true));
     }
 
     /**

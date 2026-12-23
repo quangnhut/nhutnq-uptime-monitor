@@ -42,8 +42,15 @@ class AlertChannelController extends Controller
         }
 
         if ($type === AlertChannelType::Webhook) {
+            $config['signing_secret'] = Webhook::generateSecret();
+
             try {
-                $webhook->send($config['webhook_url'], ['text' => config('app.name').' will send alerts here.', 'event' => 'test']);
+                $webhook->send(
+                    $config['webhook_url'],
+                    (string) Str::uuid(),
+                    ['text' => config('app.name').' will send alerts here.', 'event' => 'test'],
+                    $config['signing_secret'],
+                );
             } catch (WebhookException $exception) {
                 throw ValidationException::withMessages(['webhook_url' => $exception->getMessage()]);
             }
@@ -67,7 +74,9 @@ class AlertChannelController extends Controller
         }
 
         return to_route('alert-channels.index')
-            ->with('status', $needsConfirmation ? 'We sent a confirmation link to this address.' : 'Alerts added.');
+            ->with('status', $needsConfirmation ? 'We sent a confirmation link to this address.' : 'Alerts added.')
+            // Shown once, on the next page only.
+            ->with('signing_secret', $config['signing_secret'] ?? null);
     }
 
     public function destroy(AlertChannel $alertChannel): RedirectResponse

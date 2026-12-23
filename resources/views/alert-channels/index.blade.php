@@ -6,6 +6,14 @@
         <p role="status" class="mt-6 rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('status') }}</p>
     @endif
 
+    @if (session('signing_secret'))
+        <div class="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p class="font-medium">Signing secret for this webhook</p>
+            <p class="mt-1">Copy it now. It is not shown again. To get a new one, remove the webhook and add it again.</p>
+            <input type="text" readonly value="{{ session('signing_secret') }}" aria-label="Signing secret" onfocus="this.select()" class="mt-2 w-full rounded-md border border-amber-300 bg-white px-3 py-2 font-mono text-sm">
+        </div>
+    @endif
+
     @if ($channels->whereNotNull('confirmed_at')->isEmpty())
         <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">Nobody receives alerts. Add an email address, a Telegram chat or a webhook below, and confirm it.</p>
     @endif
@@ -61,6 +69,7 @@
         <section class="rounded-lg border border-slate-200 bg-white p-6">
             <h2 class="mb-4 font-semibold">Add a webhook</h2>
             <p class="mb-4 text-sm text-slate-600">We post JSON to this URL. Slack incoming webhooks show the <code>text</code> field as the message. We will send a test message.</p>
+            <p class="mb-4 text-sm text-slate-600">Messages are signed as the <a href="https://www.standardwebhooks.com" class="font-medium text-emerald-700 hover:underline">Standard Webhooks</a> specification describes, so you can check that they come from us.</p>
             <form method="POST" action="{{ route('alert-channels.store') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="type" value="webhook">

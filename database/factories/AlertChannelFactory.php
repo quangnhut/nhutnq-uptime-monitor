@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\AlertChannelType;
 use App\Models\AlertChannel;
 use App\Models\Team;
+use App\Services\Webhook;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -55,7 +56,10 @@ class AlertChannelFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'type' => AlertChannelType::Webhook,
-            'config' => ['webhook_url' => 'https://hooks.example.com/services/T000/B000/'.fake()->unique()->lexify('????????????')],
+            'config' => [
+                'webhook_url' => 'https://hooks.example.com/services/T000/B000/'.fake()->unique()->lexify('????????????'),
+                'signing_secret' => Webhook::generateSecret(),
+            ],
         ]);
     }
 }
