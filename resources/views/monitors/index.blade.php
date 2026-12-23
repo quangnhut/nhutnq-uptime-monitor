@@ -18,7 +18,7 @@
                     <li class="flex items-center gap-4 px-4 py-3">
                         <x-status-badge :monitor="$monitor" />
                         <div class="min-w-0 flex-1">
-                            <p class="truncate font-medium">{{ $monitor->name }}</p>
+                            <a href="{{ route('monitors.show', $monitor) }}" class="block truncate font-medium hover:underline">{{ $monitor->name }}</a>
                             <p class="truncate text-sm text-slate-600">{{ $monitor->url }}</p>
                         </div>
                         <span class="hidden text-sm text-slate-600 sm:block">{{ App\Http\Requests\MonitorRequest::INTERVALS[$monitor->interval_seconds] ?? "Every {$monitor->interval_seconds} seconds" }}</span>

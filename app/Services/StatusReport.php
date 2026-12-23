@@ -89,12 +89,13 @@ class StatusReport
     }
 
     /**
-     * Get the share of successful checks per monitor, in one query.
+     * Get the share of successful checks per monitor, in one query. A monitor
+     * without checks in the last 30 days is left out.
      *
      * @param  Collection<int, Monitor>  $monitors
      * @return array<int, array<string, string|null>>
      */
-    private function uptime(Collection $monitors): array
+    public function uptime(Collection $monitors): array
     {
         $day = now()->subDay();
         $week = now()->subDays(7);

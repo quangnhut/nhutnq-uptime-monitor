@@ -25,7 +25,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::redirect('/dashboard', '/monitors')->name('dashboard');
 
     Route::resource('monitors', MonitorController::class)
-        ->except('show')
+        ->middlewareFor('show', 'can:view,monitor')
         ->middlewareFor(['edit', 'update'], 'can:update,monitor')
         ->middlewareFor('destroy', 'can:delete,monitor');
 
