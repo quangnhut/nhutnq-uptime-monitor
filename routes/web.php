@@ -6,6 +6,9 @@ use App\Http\Controllers\MaintenanceWindowController;
 use App\Http\Controllers\MonitorController;
 use App\Http\Controllers\PublicStatusPageController;
 use App\Http\Controllers\StatusPageController;
+use App\Http\Controllers\TeamInvitationAcceptanceController;
+use App\Http\Controllers\TeamInvitationController;
+use App\Http\Controllers\TeamMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/monitors');
@@ -20,6 +23,12 @@ Route::get('/status/{slug}', PublicStatusPageController::class)
 Route::middleware(['signed', 'throttle:20,1'])->controller(AlertChannelConfirmationController::class)->group(function () {
     Route::get('/alert-channels/{alertChannel}/confirmation', 'show')->name('alert-channels.confirmation');
     Route::post('/alert-channels/{alertChannel}/confirmation', 'store');
+});
+
+// For an invited person, who has no account yet.
+Route::middleware(['signed', 'throttle:20,1'])->controller(TeamInvitationAcceptanceController::class)->group(function () {
+    Route::get('/team-invitations/{teamInvitation}/acceptance', 'show')->name('team-invitations.acceptance');
+    Route::post('/team-invitations/{teamInvitation}/acceptance', 'store')->middleware('guest');
 });
 
 // Not behind "verified": after mistyping a new email address, users must be able to fix it.
@@ -48,4 +57,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->except('show')
         ->middlewareFor(['edit', 'update'], 'can:update,status_page')
         ->middlewareFor('destroy', 'can:delete,status_page');
+
+    Route::resource('team-members', TeamMemberController::class)
+        ->only('index', 'destroy')
+        ->parameters(['team-members' => 'membership'])
+        ->middlewareFor('destroy', 'can:delete,membership');
+
+    Route::resource('team-invitations', TeamInvitationController::class)
+        ->only('store', 'destroy')
+        ->middlewareFor('store', 'throttle:10,1')
+        ->middlewareFor('destroy', 'can:delete,team_invitation');
 });

@@ -17,7 +17,7 @@
 
                     @if (auth()->user()?->hasVerifiedEmail())
                         <nav class="flex gap-4 text-sm">
-                            @foreach (['monitors' => 'Monitors', 'alert-channels' => 'Alerts', 'status-pages' => 'Status pages'] as $section => $label)
+                            @foreach (['monitors' => 'Monitors', 'alert-channels' => 'Alerts', 'status-pages' => 'Status pages', 'team-members' => 'Team'] as $section => $label)
                                 <a
                                     href="{{ route("{$section}.index") }}"
                                     @if (request()->routeIs("{$section}.*")) aria-current="page" @endif
