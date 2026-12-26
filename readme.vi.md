@@ -322,7 +322,7 @@ Chỉ các kênh **đã xác nhận** mới nhận cảnh báo. Cấu hình kên
 
 ### Cảnh báo chứng chỉ SSL sắp hết hạn
 
-- Mỗi ngày lúc 04:00 UTC (11:00 giờ Việt Nam), hệ thống kiểm tra chứng chỉ SSL của các monitor.
+- Mỗi ngày lúc 16:40 UTC (23:40 giờ Việt Nam), hệ thống kiểm tra chứng chỉ SSL của các monitor.
 - Khi chứng chỉ còn **14 ngày hoặc ít hơn**, nhóm nhận cảnh báo **một lần**.
 
 ### Trang trạng thái công khai (status page)
@@ -336,8 +336,8 @@ Chỉ các kênh **đã xác nhận** mới nhận cảnh báo. Cấu hình kên
 | Thời gian | Tác vụ |
 | --- | --- |
 | Mỗi phút | Đưa các monitor đến hạn vào hàng đợi để kiểm tra |
-| 03:00 UTC (10:00 giờ Việt Nam) hằng ngày | Xoá kết quả kiểm tra cũ hơn 31 ngày |
-| 04:00 UTC (11:00 giờ Việt Nam) hằng ngày | Kiểm tra chứng chỉ SSL |
+| 16:00 UTC (23:00 giờ Việt Nam) hằng ngày | Xoá kết quả kiểm tra cũ hơn 31 ngày |
+| 16:40 UTC (23:40 giờ Việt Nam) hằng ngày | Kiểm tra chứng chỉ SSL |
 
 ### Horizon
 
