@@ -18,7 +18,7 @@ COPY --from=vendor /app/vendor ./vendor
 RUN npm run build
 
 # Keep the PHP version the same in compose.yaml and .github/workflows/tests.yml.
-FROM dunglas/frankenphp:1-php8.5 AS app
+FROM dunglas/frankenphp:1-php8.3 AS app
 WORKDIR /app
 RUN install-php-extensions intl opcache pcntl pdo_pgsql redis
 COPY docker/production/php.ini /usr/local/etc/php/conf.d/zz-app.ini

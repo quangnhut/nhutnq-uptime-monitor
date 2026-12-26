@@ -1,11 +1,11 @@
 services:
     laravel.test:
         build:
-            context: './vendor/laravel/sail/runtimes/8.5'
+            context: './vendor/laravel/sail/runtimes/8.3'
             dockerfile: Dockerfile
             args:
                 WWWGROUP: '${WWWGROUP}'
-        image: 'sail-8.5/app'
+        image: 'sail-8.3/app'
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         ports:
@@ -28,7 +28,7 @@ services:
             mailpit:
                 condition: service_started
     horizon:
-        image: 'sail-8.5/app'
+        image: 'sail-8.3/app'
         pull_policy: never
         command: php artisan horizon
         stop_signal: SIGTERM
@@ -51,7 +51,7 @@ services:
             redis:
                 condition: service_healthy
     reverb:
-        image: 'sail-8.5/app'
+        image: 'sail-8.3/app'
         pull_policy: never
         command: php artisan reverb:start
         restart: unless-stopped
@@ -68,7 +68,7 @@ services:
             laravel.test:
                 condition: service_started
     scheduler:
-        image: 'sail-8.5/app'
+        image: 'sail-8.3/app'
         pull_policy: never
         command: php artisan schedule:work
         restart: unless-stopped
