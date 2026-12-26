@@ -8,7 +8,8 @@ use Illuminate\Foundation\Http\FormRequest;
 class MaintenanceWindowRequest extends FormRequest
 {
     /**
-     * Get the validation rules that apply to the request. Times are in UTC.
+     * Get the validation rules that apply to the request. Times are in the display
+     * timezone, so "now" is compared in that timezone too.
      *
      * @return array<string, array<int, ValidationRule|string>>
      */
@@ -16,7 +17,7 @@ class MaintenanceWindowRequest extends FormRequest
     {
         return [
             'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date', 'after:starts_at', 'after:now'],
+            'ends_at' => ['required', 'date', 'after:starts_at', 'after:'.now()->tz(config('app.display_timezone'))->toDateTimeString()],
         ];
     }
 

@@ -16,7 +16,7 @@ class MonitorDown extends IncidentNotification
             ->subject("{$monitor->name} is down")
             ->greeting("{$monitor->name} is down")
             ->line("URL: {$monitor->url}")
-            ->line("Since: {$this->incident->started_at->format('Y-m-d H:i')} UTC")
+            ->line("Since: {$this->incident->started_at->tz(config('app.display_timezone'))->format('Y-m-d H:i')} UTC+7")
             ->line("Reason: {$this->incident->cause}")
             ->action('View monitors', route('monitors.index'))
             ->line('We will email you again when it recovers.');
@@ -29,7 +29,7 @@ class MonitorDown extends IncidentNotification
         return implode("\n", [
             "🔴 {$monitor->name} is down",
             $monitor->url,
-            "Since: {$this->incident->started_at->format('Y-m-d H:i')} UTC",
+            "Since: {$this->incident->started_at->tz(config('app.display_timezone'))->format('Y-m-d H:i')} UTC+7",
             "Reason: {$this->incident->cause}",
         ]);
     }

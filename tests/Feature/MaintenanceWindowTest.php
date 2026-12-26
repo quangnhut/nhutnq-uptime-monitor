@@ -37,8 +37,8 @@ class MaintenanceWindowTest extends TestCase
             ->assertRedirect("/monitors/{$this->monitor->id}");
 
         $window = $this->monitor->maintenanceWindows()->sole();
-        $this->assertSame('2026-02-01 22:00:00', $window->starts_at->toDateTimeString());
-        $this->assertSame('2026-02-02 01:30:00', $window->ends_at->toDateTimeString());
+        $this->assertSame('2026-02-01 15:00:00', $window->starts_at->toDateTimeString());
+        $this->assertSame('2026-02-01 18:30:00', $window->ends_at->toDateTimeString());
     }
 
     /**
@@ -62,6 +62,7 @@ class MaintenanceWindowTest extends TestCase
             'not a date' => [['starts_at' => 'tomorrow-ish', 'ends_at' => '2026-02-01T10:00'], 'starts_at'],
             'end before start' => [['starts_at' => '2026-02-01T10:00', 'ends_at' => '2026-02-01T09:00'], 'ends_at'],
             'already over' => [['starts_at' => '2026-01-30T10:00', 'ends_at' => '2026-01-31T11:00'], 'ends_at'],
+            'over in Vietnam time' => [['starts_at' => '2026-01-31T14:00', 'ends_at' => '2026-01-31T15:00'], 'ends_at'],
         ];
     }
 
@@ -72,9 +73,9 @@ class MaintenanceWindowTest extends TestCase
         MaintenanceWindow::factory()->for($this->monitor)->create(['starts_at' => '2026-02-03 08:00', 'ends_at' => '2026-02-03 09:00']);
 
         $this->actingAs($this->user)->get("/monitors/{$this->monitor->id}")
-            ->assertSee('In maintenance until 2026-01-31 13:00 UTC')
-            ->assertSeeInOrder(['2026-01-31 11:00 to 2026-01-31 13:00 UTC', '2026-02-03 08:00 to 2026-02-03 09:00 UTC'])
-            ->assertDontSee('2026-01-30 10:00');
+            ->assertSee('In maintenance until 2026-01-31 20:00 UTC+7')
+            ->assertSeeInOrder(['2026-01-31 18:00 to 2026-01-31 20:00 UTC+7', '2026-02-03 15:00 to 2026-02-03 16:00 UTC+7'])
+            ->assertDontSee('2026-01-30 17:00');
     }
 
     public function test_a_team_member_can_remove_maintenance(): void

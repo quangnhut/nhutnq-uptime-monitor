@@ -24,7 +24,7 @@
                     'text-sm',
                     'text-amber-800' => $monitor->certificate_expires_at->lte(now()->addDays(App\Jobs\CheckCertificate::DAYS_BEFORE_ALERT)),
                     'text-slate-600' => $monitor->certificate_expires_at->gt(now()->addDays(App\Jobs\CheckCertificate::DAYS_BEFORE_ALERT)),
-                ])>Certificate expires {{ $monitor->certificate_expires_at->format('Y-m-d H:i') }} UTC</p>
+                ])>Certificate expires {{ $monitor->certificate_expires_at->tz(config('app.display_timezone'))->format('Y-m-d H:i') }} UTC+7</p>
             @endif
         </div>
         <a href="{{ route('monitors.edit', $monitor) }}" class="shrink-0 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50">Edit</a>
@@ -35,7 +35,7 @@
     @endif
 
     @if ($currentWindow = $maintenanceWindows->first(fn ($window) => $window->starts_at->isPast()))
-        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">In maintenance until {{ $currentWindow->ends_at->format('Y-m-d H:i') }} UTC. Checks continue, but no alerts are sent.</p>
+        <p class="mt-6 rounded-md bg-amber-50 p-3 text-sm text-amber-800">In maintenance until {{ $currentWindow->ends_at->tz(config('app.display_timezone'))->format('Y-m-d H:i') }} UTC+7. Checks continue, but no alerts are sent.</p>
     @endif
 
     <section class="mt-8">
@@ -87,7 +87,7 @@
                 </div>
             </div>
             <p class="mt-3 flex items-center gap-2 text-xs text-slate-600">
-                <span class="inline-block h-1.5 w-4 rounded-full bg-red-600"></span> Hour with failed checks. Times are UTC.
+                <span class="inline-block h-1.5 w-4 rounded-full bg-red-600"></span> Hour with failed checks. Times are UTC+7.
             </p>
 
             <details class="mt-3 text-sm">
@@ -122,7 +122,7 @@
             <ul class="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
                 @foreach ($maintenanceWindows as $window)
                     <li class="flex items-center justify-between gap-4 px-4 py-3">
-                        <p class="tabular-nums">{{ $window->starts_at->format('Y-m-d H:i') }} to {{ $window->ends_at->format('Y-m-d H:i') }} UTC</p>
+                        <p class="tabular-nums">{{ $window->starts_at->tz(config('app.display_timezone'))->format('Y-m-d H:i') }} to {{ $window->ends_at->tz(config('app.display_timezone'))->format('Y-m-d H:i') }} UTC+7</p>
                         <form method="POST" action="{{ route('monitors.maintenance-windows.destroy', [$monitor, $window]) }}">
                             @csrf
                             @method('DELETE')
@@ -135,8 +135,8 @@
 
         <form method="POST" action="{{ route('monitors.maintenance-windows.store', $monitor) }}" class="mt-3 flex flex-wrap items-end gap-4 rounded-lg border border-slate-200 bg-white p-4">
             @csrf
-            <x-field label="Start (UTC)" name="starts_at" type="datetime-local" required />
-            <x-field label="End (UTC)" name="ends_at" type="datetime-local" required />
+            <x-field label="Start (UTC+7)" name="starts_at" type="datetime-local" required />
+            <x-field label="End (UTC+7)" name="ends_at" type="datetime-local" required />
             <div><x-button>Schedule maintenance</x-button></div>
         </form>
     </section>
@@ -155,7 +155,7 @@
                             @else
                                 <span class="text-red-700">Ongoing</span>
                             @endif
-                            <span class="font-normal text-slate-600">since {{ $incident->started_at->format('Y-m-d H:i') }} UTC</span>
+                            <span class="font-normal text-slate-600">since {{ $incident->started_at->tz(config('app.display_timezone'))->format('Y-m-d H:i') }} UTC+7</span>
                         </p>
                         @if ($incident->cause)
                             <p class="mt-1 break-words text-sm text-slate-600">{{ $incident->cause }}</p>
@@ -175,7 +175,7 @@
                 <table class="w-full text-left text-sm">
                     <thead class="border-b border-slate-200 text-slate-600">
                         <tr>
-                            <th class="px-4 py-2 font-medium">Time (UTC)</th>
+                            <th class="px-4 py-2 font-medium">Time (UTC+7)</th>
                             <th class="px-4 py-2 font-medium">Result</th>
                             <th class="px-4 py-2 font-medium">Status</th>
                             <th class="px-4 py-2 font-medium">Response time</th>
@@ -185,7 +185,7 @@
                     <tbody class="divide-y divide-slate-100">
                         @foreach ($checks as $check)
                             <tr>
-                                <td class="whitespace-nowrap px-4 py-2 tabular-nums">{{ $check->checked_at->format('Y-m-d H:i:s') }}</td>
+                                <td class="whitespace-nowrap px-4 py-2 tabular-nums">{{ $check->checked_at->tz(config('app.display_timezone'))->format('Y-m-d H:i:s') }}</td>
                                 <td class="px-4 py-2">
                                     <span class="inline-flex items-center gap-2">
                                         <span class="size-2 rounded-full {{ $check->is_success ? 'bg-emerald-600' : 'bg-red-600' }}"></span>

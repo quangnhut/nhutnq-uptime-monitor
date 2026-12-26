@@ -164,7 +164,7 @@ class IncidentAlertTest extends TestCase
         $this->assertSame('Our shop is down', $down->subject);
         $this->assertStringContainsString('https://shop.example.com', $down->render());
         $this->assertStringContainsString('Expected status 200, got 500', $down->render());
-        $this->assertStringContainsString('2026-01-01 12:00 UTC', $down->render());
+        $this->assertStringContainsString('2026-01-01 19:00 UTC+7', $down->render());
 
         $recovered = (new MonitorRecovered($incident))->toMail($channel);
         $this->assertSame('Our shop is up again', $recovered->subject);

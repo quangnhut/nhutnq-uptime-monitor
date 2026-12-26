@@ -54,7 +54,7 @@
                     @foreach ($report['incidents'] as $incident)
                         <li class="rounded-lg border border-slate-200 bg-white px-4 py-3">
                             <p class="font-medium">{{ $incident['monitor'] }} {{ $incident['duration'] ? 'was down for '.$incident['duration'] : 'is down' }}</p>
-                            <p class="text-sm text-slate-600">Started {{ $incident['started_at'] }} UTC</p>
+                            <p class="text-sm text-slate-600">Started {{ $incident['started_at'] }} UTC+7</p>
                         </li>
                     @endforeach
                 </ul>
@@ -62,7 +62,7 @@
                 <p class="mt-4 text-slate-600">No incidents in the last 30 days.</p>
             @endif
 
-            <p class="mt-10 text-sm text-slate-600">Updated {{ $report['updated_at'] }} UTC. This page refreshes every minute.</p>
+            <p class="mt-10 text-sm text-slate-600">Updated {{ $report['updated_at'] }} UTC+7. This page refreshes every minute.</p>
         </main>
     </body>
 </html>

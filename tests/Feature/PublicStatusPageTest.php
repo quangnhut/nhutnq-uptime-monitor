@@ -82,7 +82,7 @@ class PublicStatusPageTest extends TestCase
         Incident::factory()->for($down)->create(['started_at' => now()->subMinutes(5)]);
 
         $this->get('/status/our-shop')
-            ->assertSeeInOrder(['Something is down', 'Checkout is down', 'Started 2026-01-31 11:55 UTC']);
+            ->assertSeeInOrder(['Something is down', 'Checkout is down', 'Started 2026-01-31 18:55 UTC+7']);
     }
 
     public function test_a_paused_monitor_does_not_affect_the_headline(): void

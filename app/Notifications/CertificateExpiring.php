@@ -54,6 +54,6 @@ class CertificateExpiring extends AlertNotification
         $expiresAt = $this->monitor->certificate_expires_at;
         $days = (int) floor(now()->diffInDays($expiresAt));
 
-        return "{$expiresAt->format('Y-m-d H:i')} UTC (in {$days} ".str('day')->plural($days).')';
+        return "{$expiresAt->tz(config('app.display_timezone'))->format('Y-m-d H:i')} UTC+7 (in {$days} ".str('day')->plural($days).')';
     }
 }

@@ -59,7 +59,7 @@ class StatusReport
 
         return [
             'overall' => $this->overall($monitors),
-            'updated_at' => now()->format('Y-m-d H:i:s'),
+            'updated_at' => now()->tz(config('app.display_timezone'))->format('Y-m-d H:i:s'),
             'monitors' => $monitors->map(fn (Monitor $monitor) => [
                 'name' => $monitor->name,
                 'status' => $this->status($monitor),
@@ -148,7 +148,7 @@ class StatusReport
             ->get()
             ->map(fn (Incident $incident) => [
                 'monitor' => $names[$incident->monitor_id],
-                'started_at' => $incident->started_at->format('Y-m-d H:i'),
+                'started_at' => $incident->started_at->tz(config('app.display_timezone'))->format('Y-m-d H:i'),
                 'duration' => $incident->duration(),
             ])
             ->all();

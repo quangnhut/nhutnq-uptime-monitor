@@ -105,7 +105,7 @@ class MonitorController extends Controller
             $row = $rows[$hour->timestamp] ?? null;
 
             return [
-                'hour' => $hour,
+                'hour' => $hour->tz(config('app.display_timezone')),
                 'average_ms' => isset($row->average_ms) ? (int) round($row->average_ms) : null,
                 'total' => $row->total ?? 0,
                 'failed' => $row->failed ?? 0,

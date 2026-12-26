@@ -129,11 +129,11 @@ class CertificateAlertTest extends TestCase
         $mail = $notification->toMail($this->channel)->render();
 
         $this->assertStringContainsString('Shop', $text);
-        $this->assertStringContainsString('2027-01-05 12:00 UTC (in 10 days)', $text);
+        $this->assertStringContainsString('2027-01-05 19:00 UTC+7 (in 10 days)', $text);
         $this->assertSame('certificate.expiring', $payload['event']);
         $this->assertSame('2027-01-05T12:00:00+00:00', $payload['certificate']['expires_at']);
         $this->assertSame($this->monitor->id, $payload['monitor']['id']);
-        $this->assertStringContainsString('2027-01-05 12:00 UTC', $mail);
+        $this->assertStringContainsString('2027-01-05 19:00 UTC+7', $mail);
     }
 
     public function test_the_daily_command_queues_only_active_https_monitors(): void
@@ -158,7 +158,7 @@ class CertificateAlertTest extends TestCase
         $this->monitor->update(['certificate_expires_at' => '2027-01-05 12:00']);
 
         $this->withoutVite()->actingAs($user)->get("/monitors/{$this->monitor->id}")
-            ->assertSee('Certificate expires 2027-01-05 12:00 UTC');
+            ->assertSee('Certificate expires 2027-01-05 19:00 UTC+7');
     }
 
     public function test_adding_a_monitor_checks_its_certificate_right_away(): void

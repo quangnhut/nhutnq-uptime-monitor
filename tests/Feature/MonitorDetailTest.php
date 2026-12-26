@@ -88,7 +88,7 @@ class MonitorDetailTest extends TestCase
         ]);
 
         $this->actingAs($this->user)->get("/monitors/{$this->monitor->id}")
-            ->assertSeeInOrder(['2026-01-31 12:29', 'Connection timed out', '2026-01-31 12:28', '321 ms']);
+            ->assertSeeInOrder(['2026-01-31 19:29', 'Connection timed out', '2026-01-31 19:28', '321 ms']);
     }
 
     public function test_incidents_are_listed_with_their_cause_and_duration(): void
@@ -111,6 +111,6 @@ class MonitorDetailTest extends TestCase
         Check::factory()->for($this->monitor)->failed()->create(['checked_at' => '2026-01-31 11:10:00', 'response_ms' => 50]);
 
         $this->actingAs($this->user)->get("/monitors/{$this->monitor->id}")
-            ->assertSeeInOrder(['10:00', '200 ms', '0 of 2 failed', '11:00', '50 ms', '1 of 1 failed', '12:00', 'No checks']);
+            ->assertSeeInOrder(['17:00', '200 ms', '0 of 2 failed', '18:00', '50 ms', '1 of 1 failed', '19:00', 'No checks']);
     }
 }
